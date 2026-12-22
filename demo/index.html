@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Suporte · demonstração</title>
+<meta name="description" content="Demonstração de um painel de indicadores de suporte técnico. Pessoas e números fictícios.">
+<style>
+  @font-face { font-family: "Inter"; font-weight: 300 800; font-display: swap; src: url(fontes/inter.woff2) format("woff2"); }
+  @font-face { font-family: "Space Grotesk"; font-weight: 400 700; font-display: swap; src: url(fontes/space-grotesk.woff2) format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400 600; font-display: swap; src: url(fontes/jetbrains-mono.woff2) format("woff2"); }
+
+  :root {
+    color-scheme: dark;
+    --fundo: 225 25% 3%; --texto: 0 0% 98%; --cartao: 225 20% 6%; --sec: 225 15% 10%; --mudo: 225 15% 12%; --apoio: 225 10% 50%;
+    --marca: 160 84% 50%; --azul: 200 90% 55%; --roxo: 280 80% 60%; --alerta: 42 95% 55%; --critico: 0 75% 55%; --borda: 225 15% 15%;
+    --display: "Space Grotesk", "Inter", sans-serif; --mono: "JetBrains Mono", Consolas, monospace;
+    --grad: linear-gradient(135deg, hsl(160 84% 50%) 0%, hsl(160 84% 40%) 100%);
+    --malha: radial-gradient(at 40% 20%, hsl(160 84% 50% / .08) 0, transparent 50%), radial-gradient(at 80% 0%, hsl(280 80% 60% / .06) 0, transparent 50%), radial-gradient(at 0% 50%, hsl(200 90% 55% / .05) 0, transparent 50%), hsl(var(--cartao));
+  }
+  *, *::before, *::after { box-sizing: border-box; border: 0 solid hsl(var(--borda)); }
+  html { background: hsl(var(--fundo)); scrollbar-color: hsl(225 15% 22%) transparent; }
+  body {
+    margin: 0; min-height: 100vh; color: hsl(var(--texto)); font: 400 16px/1.5 "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(160 84% 50% / .08), transparent) fixed, radial-gradient(ellipse 60% 40% at 100% 100%, hsl(280 80% 60% / .05), transparent) fixed, hsl(var(--fundo));
+  }
+  h1, h2, h3, h4, p, ul, ol { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  button, input { font: inherit; color: inherit; background: none; padding: 0; margin: 0; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid hsl(var(--marca)); outline-offset: 2px; }
+  svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ic.g5 { width: 20px; height: 20px; } .ic.g3 { width: 12px; height: 12px; }
+  .mono { font-family: var(--mono); }
+  .cinza { color: hsl(var(--apoio)); } .verde { color: hsl(var(--marca)); } .amarelo { color: hsl(var(--alerta)); } .vermelho { color: hsl(var(--critico)); }
+  .miolo { width: 100%; max-width: 1400px; margin: 0 auto; padding: 0 16px; }
+  .gira { animation: girar 1s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  /* Botões */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 14px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
+  .btn.contorno { border: 1px solid hsl(var(--marca) / .3); background: hsl(var(--fundo)); }
+  .btn.contorno:hover { background: hsl(var(--marca) / .1); border-color: hsl(var(--marca) / .5); }
+  .btn.cheio { height: 40px; padding: 0 16px; background: hsl(var(--marca)); color: hsl(var(--fundo)); }
+  .btn.cheio:hover { background: hsl(var(--marca) / .9); }
+  .btn.grad { height: 40px; padding: 0 16px; background: var(--grad); color: hsl(var(--fundo)); }
+  .btn.leve:hover { background: hsl(var(--roxo)); }
+  .btn.icone { width: 32px; height: 32px; padding: 0; color: hsl(var(--apoio)); }
+  .btn.icone:hover { background: hsl(var(--roxo)); color: hsl(var(--texto)); }
+
+  /* Cabeçalho */
+  .topo { position: sticky; top: 0; z-index: 50; border-bottom: 1px solid hsl(var(--borda) / .3); background: hsl(var(--fundo) / .7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+  .topo .miolo { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; padding-bottom: 16px; }
+  .marca { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .marca-ic { position: relative; flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--grad); color: hsl(var(--fundo)); display: grid; place-items: center; box-shadow: 0 0 34px 6px hsl(var(--marca) / .24); }
+  .marca-ic svg { width: 24px; height: 24px; }
+  .topo h1 { font: 700 20px/28px var(--display); display: flex; align-items: center; gap: 8px; }
+  .topo .sub { font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px "Inter", sans-serif; color: hsl(var(--marca)); background: hsl(var(--marca) / .1); padding: 4px 8px; border-radius: 99px; }
+  .live svg { animation: pulsar 2s ease-in-out infinite; }
+  @keyframes pulsar { 50% { opacity: .5; transform: scale(1.05); } }
+  .nuvem { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 99px; font-size: 10px; line-height: 15px; font-weight: 500; white-space: nowrap; background: rgb(16 185 129 / .1); color: #34D399; border: 1px solid rgb(16 185 129 / .2); }
+  .nuvem.sinc { background: hsl(var(--marca) / .1); color: hsl(var(--marca)); border-color: hsl(var(--marca) / .2); }
+  .topo .direita { display: flex; align-items: center; gap: 12px; }
+  .contadores { display: flex; align-items: center; gap: 16px; padding-left: 16px; border-left: 1px solid hsl(var(--borda) / .5); }
+  .contadores div { text-align: right; }
+  .contadores b { display: block; font: 700 18px/28px var(--display); }
+  .contadores span { display: block; font-size: 10px; line-height: 15px; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--apoio)); }
+  .contadores i { width: 1px; height: 32px; background: hsl(var(--borda) / .5); }
+  .grad-txt { background: linear-gradient(135deg, hsl(160 84% 50%) 0%, hsl(200 90% 55%) 50%, hsl(280 80% 60%) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .usuario { display: flex; align-items: center; gap: 8px; padding-left: 12px; border-left: 1px solid hsl(var(--borda) / .5); }
+  .papel { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; font-size: 10px; line-height: 15px; font-weight: 600; background: rgb(245 158 11 / .15); color: #FBBF24; border: 1px solid rgb(245 158 11 / .3); }
+  .papel.agente { background: rgb(16 185 129 / .15); color: #34D399; border-color: rgb(16 185 129 / .3); }
+
+  /* Abas */
+  main.miolo { padding-top: 32px; padding-bottom: 32px; }
+  .abas { display: inline-flex; gap: 4px; max-width: 100%; padding: 6px; border-radius: 16px; background: hsl(var(--cartao) / .5); border: 1px solid hsl(var(--borda) / .5); color: hsl(var(--apoio)); vertical-align: top; }
+  .abas button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; transition: color .2s; }
+  .abas button:hover { color: hsl(var(--texto)); }
+  .abas button[aria-selected="true"] { background: var(--grad); color: hsl(var(--fundo)); box-shadow: 0 10px 15px -3px rgb(0 0 0 / .3), 0 4px 6px -4px rgb(0 0 0 / .3); }
+  .abas .curto { display: none; }
+
+  /* Filtros globais */
+  .filtros { position: relative; z-index: 20; margin: 32px 0; padding: 16px; border-radius: 12px; background: hsl(var(--cartao) / .5); border: 1px solid hsl(var(--borda) / .5); }
+  .filtros header { position: relative; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .filtros header .btn { position: absolute; right: 0; top: -4px; height: 28px; font-size: 12px; gap: 6px; }
+  .campos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .campo { position: relative; }
+  .gatilho { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 12px; gap: 8px; border-radius: 14px; border: 1px solid hsl(var(--borda) / .5); background: hsl(var(--fundo) / .5); font-size: 12px; text-align: left; transition: border-color .15s; }
+  .gatilho:hover { border-color: hsl(var(--borda)); }
+  .gatilho[aria-expanded="true"] { outline: 2px solid hsl(var(--marca)); outline-offset: 2px; }
+  .gatilho span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gatilho .seta { opacity: .5; }
+  .lista { position: absolute; left: 0; top: calc(100% + 4px); z-index: 40; width: 100%; min-width: 200px; max-height: 384px; overflow: auto; padding: 4px; border-radius: 14px; border: 1px solid hsl(var(--borda)); background: hsl(var(--cartao)); box-shadow: 0 12px 28px rgb(0 0 0 / .55); animation: abrir .14s ease-out; }
+  @keyframes abrir { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+  .lista button { position: relative; display: flex; align-items: center; width: 100%; padding: 6px 8px 6px 32px; border-radius: 12px; font-size: 14px; line-height: 20px; text-align: left; outline: none; }
+  .lista button:hover, .lista button:focus, .lista button.sobre { background: hsl(var(--roxo)); }
+  .lista button svg { position: absolute; left: 8px; }
+  .calendario { width: auto; min-width: 0; padding: 12px; display: flex; gap: 16px; max-height: none; }
+  .mes h5 { margin: 0 0 12px; height: 28px; font-size: 14px; font-weight: 500; line-height: 28px; text-align: center; position: relative; }
+  .mes .dias { display: grid; grid-template-columns: repeat(7, 36px); row-gap: 6px; }
+  .mes .dias em { font-style: normal; font-size: 12.8px; color: hsl(var(--apoio)); text-align: center; line-height: 20px; }
+  .calendario .mes .dias button { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 14px; }
+  .calendario .mes .dias button:disabled { opacity: .35; pointer-events: none; }
+  .calendario .mes .dias button.meio { background: hsl(var(--roxo)); border-radius: 0; }
+  .calendario .mes .dias button.ponta { background: hsl(var(--marca)); color: hsl(var(--fundo)); }
+
+  /* Título de seção */
+  .secao { position: relative; margin-bottom: 32px; }
+  .secao h2 { display: flex; align-items: center; gap: 12px; font: 700 24px/32px var(--display); margin-bottom: 8px; }
+  .secao h2::before { content: ""; width: 4px; height: 32px; border-radius: 99px; background: linear-gradient(hsl(var(--marca)), hsl(var(--roxo))); }
+  .secao p { margin-left: 16px; font-size: 14px; line-height: 20px; color: hsl(var(--apoio)); }
+  .secao .btn { position: absolute; right: 0; top: 12px; }
+
+  /* Cartões e indicadores */
+  .cartao { border-radius: 16px; padding: 24px; background: var(--malha); border: 1px solid hsl(var(--borda) / .5); transition: border-color .3s; }
+  .cartao:hover { border-color: hsl(var(--marca) / .3); }
+  .grade-kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .kpi { position: relative; overflow: hidden; display: flex; align-items: flex-start; justify-content: space-between; border-radius: 16px; padding: 20px; background: var(--malha); border: 1px solid hsl(var(--borda) / .5); transition: transform .2s, border-color .5s, opacity .4s; }
+  .kpi:hover { transform: scale(1.02); border-color: hsl(var(--marca) / .3); }
+  .kpi > div:first-of-type { flex: 1; min-width: 0; }
+  .kpi small { display: block; font-size: 11px; line-height: 16.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: hsl(var(--apoio)); margin-bottom: 8px; }
+  .kpi b { display: block; font: 700 30px/36px var(--display); letter-spacing: -.025em; white-space: nowrap; }
+  .kpi span { display: block; margin-top: 12px; font-size: 15px; line-height: 22px; color: hsl(var(--texto) / .92); }
+  .kpi .chip { width: 44px; height: 44px; border-radius: 12px; background: hsl(var(--mudo)); color: hsl(var(--apoio)); display: grid; place-items: center; flex: none; }
+  .kpi.primario { border-color: hsl(var(--marca) / .3); box-shadow: 0 0 30px hsl(160 84% 50% / .25), 0 0 60px hsl(160 84% 50% / .1); overflow: visible; }
+  .kpi.primario::before { content: ""; position: absolute; top: -1px; left: 12px; right: 12px; height: 1px; background: linear-gradient(90deg, transparent, hsl(var(--marca) / .8), transparent); }
+  .kpi.primario b { background: linear-gradient(135deg, hsl(160 84% 50%), hsl(160 84% 65%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .kpi.primario .chip, .kpi.sucesso .chip { background: hsl(var(--marca) / .15); color: hsl(var(--marca)); }
+  .kpi.sucesso { border-color: hsl(var(--marca) / .3); } .kpi.sucesso:hover { border-color: hsl(var(--marca) / .5); }
+  .kpi.atencao { border-color: hsl(var(--alerta) / .3); } .kpi.atencao:hover { border-color: hsl(var(--alerta) / .5); }
+  .kpi.atencao .chip { background: hsl(var(--alerta) / .15); color: hsl(var(--alerta)); }
+  .foco .kpi:not(.par) { opacity: .28; }
+
+  /* Gráficos */
+  .duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .cab-graf { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font-size: 14px; line-height: 20px; font-weight: 600; min-height: 28px; }
+  .mini { width: 28px; height: 28px; border-radius: 50%; background: hsl(var(--marca) / .15); color: hsl(var(--marca)); display: grid; place-items: center; flex: none; }
+  .mini.av { background: hsl(var(--alerta) / .15); color: hsl(var(--alerta)); }
+  .ver-tabela { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 10px; color: hsl(var(--apoio)); opacity: 0; transition: opacity .2s; }
+  .cartao:hover .ver-tabela, .ver-tabela:focus-visible, .ver-tabela[aria-pressed="true"] { opacity: 1; }
+  .ver-tabela:hover { background: hsl(var(--mudo)); color: hsl(var(--texto)); }
+  @media (hover: none) { .ver-tabela { opacity: 1; } }
+  .graf { position: relative; }
+  .graf svg.g { display: block; width: 100%; height: 100%; overflow: visible; }
+  .graf text { fill: hsl(var(--apoio)); font-family: "Inter", sans-serif; }
+  .graf .grade { stroke: hsl(var(--borda)); stroke-dasharray: 3 3; }
+  .graf .marca-eixo { stroke: #666; }
+  .graf .fx rect { fill: transparent; }
+  .graf .fx .linha, .graf .fx .ponto { opacity: 0; }
+  .graf .fx:hover .linha, .graf .fx:hover .ponto { opacity: 1; }
+  .graf .fx.barra:hover rect.fundo { fill: hsl(var(--borda) / .5); }
+  .vazio { height: 100%; display: grid; place-items: center; font-size: 14px; color: hsl(var(--apoio)); }
+  .leg-barras { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); }
+  .leg-barras span { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-barras i { width: 12px; height: 8px; border-radius: 3px; }
+  .leg-pizza { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 24px; padding-top: 12px; border-top: 1px solid hsl(var(--borda) / .4); font-size: 11px; line-height: 16px; color: hsl(var(--apoio)); }
+  .leg-pizza span { display: inline-flex; align-items: center; gap: 8px; }
+  .leg-pizza i { width: 10px; height: 10px; border-radius: 50%; }
+  .leg-pizza b { font: 500 11px/16px var(--mono); color: hsl(var(--texto) / .7); }
+  .leg-matriz { margin-top: 16px; padding-top: 16px; border-top: 1px solid hsl(var(--borda) / .3); font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); }
+  .leg-matriz b { font: 400 12px/16px var(--mono); color: hsl(var(--texto)); }
+  .leg-matriz div { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .leg-matriz div span { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 16px; background: hsl(var(--mudo) / .3); border: 1px solid hsl(var(--borda) / .5); font-size: 10px; line-height: 15px; color: hsl(var(--texto)); }
+  .leg-matriz i { width: 12px; height: 12px; border-radius: 50%; }
+
+  /* Rankings */
+  .sub-t { display: flex; align-items: center; gap: 8px; margin: 32px 0 16px; font-size: 18px; line-height: 28px; font-weight: 600; }
+  .sub-t svg { width: 20px; height: 20px; color: hsl(var(--marca)); }
+  .quatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .rank { padding: 20px; transition: border-color .3s, transform .2s; } .rank:hover { transform: translateY(-2px) scale(1.02); }
+  .rank h4 { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 12px; line-height: 16px; font-weight: 600; }
+  .rank ol { display: grid; gap: 12px; }
+  .rank li { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
+  .rank li em { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; font: 700 10px/1 "Inter", sans-serif; background: hsl(var(--mudo) / .5); color: hsl(var(--apoio)); }
+  .rank li:first-child em { background: var(--grad); color: hsl(var(--fundo)); box-shadow: 0 6px 12px rgb(0 0 0 / .3); }
+  .rank li b { margin-left: auto; font: 600 12px/16px var(--mono); color: hsl(var(--marca)); }
+
+  /* Tabelas */
+  .rolagem { overflow-x: auto; scrollbar-width: thin; }
+  .rolagem.alta { overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+  .tab th { padding: 12px 16px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--apoio)); border-bottom: 1px solid hsl(var(--borda) / .5); white-space: nowrap; }
+  .tab td { padding: 12px 16px; text-align: center; border-bottom: 1px solid hsl(var(--borda) / .3); }
+  .tab th.e, .tab td.e { text-align: left; }
+  .tab td.forte { font-family: var(--mono); font-weight: 600; } .tab td.num { font-family: var(--mono); }
+  .tab tbody tr { transition: background .15s; } .tab tbody tr:hover { background: hsl(var(--mudo) / .2); }
+  .tab tr.t-ok { background: hsl(var(--marca) / .05); } .tab tr.t-av { background: hsl(var(--alerta) / .05); } .tab tr.t-cr { background: hsl(var(--critico) / .05); }
+  .tab td svg { vertical-align: -3px; margin-right: 6px; }
+  .tab.compacta th, .tab.compacta td { padding: 8px 12px; } .tab.compacta { font-size: 13px; }
+
+  .busca { position: relative; max-width: 384px; margin-bottom: 24px; }
+  .busca svg { position: absolute; left: 12px; top: 12px; color: hsl(var(--apoio)); }
+  .busca input { width: 100%; height: 40px; padding: 8px 12px 8px 40px; border-radius: 12px; border: 1px solid hsl(var(--borda) / .5); background: hsl(var(--cartao) / .5); font-size: 14px; }
+  .busca input::placeholder { color: hsl(var(--apoio)); }
+  .tabela-perf { padding: 0; overflow: hidden; }
+  .tabela-perf thead tr { background: hsl(var(--mudo) / .3); }
+  .tabela-perf th { padding: 14px 8px; border-bottom: 1px solid hsl(var(--borda) / .3); }
+  .tabela-perf th:first-child { text-align: left; padding-left: 16px; min-width: 190px; }
+  .tabela-perf th button { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 15px; font-weight: 600; color: hsl(var(--apoio)); text-align: center; }
+  .tabela-perf th button:hover { color: hsl(var(--texto)); }
+  .tabela-perf th button svg { opacity: .4; } .tabela-perf th button[data-dir] svg { opacity: 1; color: hsl(var(--marca)); }
+  .tabela-perf td { padding: 16px 8px; text-align: center; font-family: var(--mono); border-bottom: 1px solid hsl(var(--borda) / .2); }
+  .tabela-perf td:first-child { text-align: left; padding-left: 16px; font: 500 14px/20px "Inter", sans-serif; }
+  .tabela-perf tbody tr:nth-child(even) { background: hsl(var(--mudo) / .1); }
+  .tabela-perf tbody tr:hover { background: hsl(var(--marca) / .05); }
+  .tabela-perf tbody tr:last-child td { border-bottom: 0; }
+  .agente-c { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+  .agente-c i { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; color: hsl(var(--marca)); background: linear-gradient(to bottom right, hsl(var(--marca) / .2), hsl(var(--roxo) / .2)); border: 1px solid hsl(var(--borda) / .3); }
+  .tag { display: inline-block; padding: 4px 10px; border-radius: 16px; font-weight: 500; color: hsl(var(--apoio)); white-space: nowrap; }
+  .tag.ok { background: hsl(var(--marca) / .15); color: hsl(var(--marca)); } .tag.av { background: hsl(var(--alerta) / .15); color: hsl(var(--alerta)); } .tag.cr { background: hsl(var(--critico) / .15); color: hsl(0 80% 62%); }
+  .legenda { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 24px; font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); }
+  .legenda span { display: inline-flex; align-items: center; gap: 8px; } .legenda i { width: 16px; height: 16px; border-radius: 8px; border: 1px solid; }
+  .legenda .ok { background: hsl(var(--marca) / .2); border-color: hsl(var(--marca) / .4); } .legenda .av { background: hsl(var(--alerta) / .2); border-color: hsl(var(--alerta) / .4); } .legenda .cr { background: hsl(var(--critico) / .2); border-color: hsl(var(--critico) / .4); }
+
+  /* Insights */
+  .resumo { position: relative; overflow: hidden; padding: 32px; border-color: hsl(var(--marca) / .25); box-shadow: 0 0 30px hsl(160 84% 50% / .25), 0 0 60px hsl(160 84% 50% / .1); }
+  .resumo::before { content: ""; position: absolute; right: -128px; top: -128px; width: 256px; height: 256px; border-radius: 50%; background: hsl(var(--marca) / .1); filter: blur(64px); }
+  .resumo::after { content: ""; position: absolute; left: -96px; bottom: -96px; width: 192px; height: 192px; border-radius: 50%; background: hsl(var(--roxo) / .1); filter: blur(64px); }
+  .resumo > * { position: relative; z-index: 1; }
+  .tit-bloco { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font: 700 20px/28px var(--display); }
+  .cx { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); color: hsl(var(--fundo)); display: grid; place-items: center; flex: none; box-shadow: 0 8px 14px rgb(0 0 0 / .3); }
+  .cx.suave { width: 36px; height: 36px; background: hsl(var(--marca) / .15); color: hsl(var(--marca)); box-shadow: none; }
+  .cinco { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .azulejo { text-align: center; padding: 16px; border-radius: 12px; background: hsl(var(--mudo) / .3); border: 1px solid hsl(var(--borda) / .3); }
+  .azulejo b { display: block; font: 700 24px/32px var(--display); }
+  .azulejo span { display: block; margin-top: 4px; font-size: 10px; line-height: 15px; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--apoio)); }
+  .azulejo small { display: block; margin-top: 2px; font-size: 10px; line-height: 14px; font-style: italic; color: hsl(var(--apoio)); }
+  .azulejo.av { background: hsl(var(--alerta) / .05); border-color: hsl(var(--alerta) / .2); }
+  .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .coluna { padding: 20px; border-radius: 12px; border: 1px solid; }
+  .coluna h4 { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .coluna li { display: flex; gap: 8px; font-size: 13px; line-height: 18px; color: hsl(225 10% 62%); } .coluna li + li { margin-top: 12px; }
+  .coluna li::before { content: ""; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: hsl(var(--c)); flex: none; }
+  .coluna p { font-size: 12px; font-style: italic; color: hsl(var(--apoio) / .8); }
+  .coluna, .item, .mini.c { --c: var(--marca); } .c-av { --c: var(--alerta) !important; } .c-cr { --c: var(--critico) !important; }
+  .coluna { background: hsl(var(--c) / .05); border-color: hsl(var(--c) / .2); } .coluna h4 { color: hsl(var(--c)); } .coluna .mini { background: hsl(var(--c) / .2); color: hsl(var(--c)); }
+  .itens { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .item { display: flex; align-items: flex-start; gap: 16px; padding: 24px; border-radius: 16px; border: 1px solid hsl(var(--c) / .3); background: hsl(var(--c) / .05); transition: border-color .3s, transform .3s; }
+  .item:hover { border-color: hsl(var(--c) / .5); }
+  .item > .cx { width: 44px; height: 44px; background: hsl(var(--c) / .15); color: hsl(var(--c)); box-shadow: none; }
+  .item > div { flex: 1; min-width: 0; }
+  .item h4 { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; font-size: 18px; line-height: 28px; font-weight: 600; }
+  .item h4 span { font: 400 12px/16px var(--mono); padding: 6px 12px; border-radius: 16px; background: hsl(var(--mudo) / .5); border: 1px solid hsl(var(--borda) / .5); color: hsl(var(--apoio)); white-space: nowrap; }
+  .item > div > p { font-size: 14px; line-height: 22px; color: hsl(225 10% 58%); margin-bottom: 16px; }
+  .acao-rec { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: hsl(var(--mudo) / .3); border: 1px solid hsl(var(--borda) / .5); }
+  .acao-rec small { display: block; font-size: 10px; line-height: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: hsl(var(--marca)); }
+  .acao-rec span { display: block; margin-top: 4px; font-size: 14px; line-height: 20px; }
+
+  /* Análise avançada */
+  .sanfonas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .sanfona { border-radius: 16px; border: 1px solid hsl(var(--borda) / .5); background: hsl(var(--cartao) / .3); overflow: hidden; scroll-margin-top: 105px; }
+  .sanfona > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 24px; text-align: left; font: 700 18px/28px var(--display); transition: background .15s; }
+  .sanfona > button:hover { background: hsl(var(--mudo) / .2); }
+  .sanfona > button > .seta { margin-left: auto; width: 20px; height: 20px; color: hsl(var(--apoio)); transition: transform .3s; }
+  .sanfona.fechada > button > .seta { transform: rotate(180deg); }
+  .sanfona .corpo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; transition: grid-template-rows .3s, opacity .3s; } .sanfona.fechada .corpo { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+  .sanfona .corpo > div { overflow: hidden; min-height: 0; } .sanfona .corpo > div > div { padding: 0 24px 24px; }
+  .selo { font: 500 12px/16px "Inter", sans-serif; padding: 4px 10px; border-radius: 99px; border: 1px solid hsl(var(--c) / .2); background: hsl(var(--c) / .15); color: hsl(var(--c)); --c: var(--marca); white-space: nowrap; }
+  .plano { display: flex; gap: 12px; padding: 20px; border-radius: 12px; border: 1px solid hsl(var(--c) / .4); background: hsl(var(--c) / .05); --c: var(--marca); }
+  .plano > i { width: 18px; height: 18px; margin-top: 4px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, hsl(var(--b) / .95), hsl(var(--b) / .75)); --b: 210 90% 56%; }
+  .plano > div { flex: 1; min-width: 0; }
+  .plano h4 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 16px; line-height: 24px; font-weight: 700; }
+  .plano h4 span { font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: .1em; padding: 2px 8px; border-radius: 99px; background: hsl(var(--mudo) / .5); border: 1px solid hsl(var(--borda) / .5); color: hsl(var(--apoio)); }
+  .plano > div > p { font-size: 14px; line-height: 20px; color: hsl(225 10% 58%); margin-bottom: 12px; }
+  .plano .acao-rec { padding: 12px; gap: 8px; border-radius: 16px; } .plano .acao-rec svg { color: hsl(var(--marca)); margin-top: 2px; } .plano .acao-rec small { font-size: 12px; line-height: 16px; letter-spacing: .05em; }
+  .plano .meta { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); }
+  .faixa-cr { display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 16px; border-radius: 12px; background: hsl(var(--critico) / .05); border: 1px solid hsl(var(--critico) / .2); }
+  .faixa-cr svg { width: 32px; height: 32px; color: hsl(var(--critico)); } .faixa-cr b { display: block; font-size: 18px; line-height: 28px; } .faixa-cr span { font-size: 14px; line-height: 20px; color: hsl(var(--apoio)); }
+  .sub4 { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .cat { margin-bottom: 12px; } .cat div:first-child { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .cat div:first-child span { font: 400 12px/20px var(--mono); color: hsl(var(--apoio)); }
+  .barra { height: 12px; border-radius: 99px; background: hsl(var(--mudo) / .3); border: 1px solid hsl(var(--borda) / .3); overflow: hidden; } .barra i { display: block; height: 100%; border-radius: 99px; background: var(--grad); }
+  .nota { margin-top: 12px; font-size: 11px; line-height: 16px; font-style: italic; color: hsl(var(--apoio)); }
+
+  /* Feedback */
+  .cab-fb { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 32px 0 24px; }
+  .cab-fb > div { display: flex; align-items: center; gap: 12px; } .cab-fb h2 { font: 700 20px/28px var(--display); } .cab-fb p { font-size: 14px; line-height: 20px; color: hsl(var(--apoio)); }
+  .divisor { display: flex; align-items: center; gap: 12px; margin: 32px 0 16px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #60A5FA; } .divisor::before, .divisor::after { content: ""; flex: 1; height: 1px; background: hsl(var(--borda) / .5); }
+  .divisor.outras { color: #FBBF24; }
+  .colab { display: block; width: 100%; padding: 24px; border-radius: 16px; text-align: left; background: hsl(var(--cartao) / .5); border: 1px solid hsl(var(--marca) / .25); box-shadow: 0 0 30px hsl(160 84% 50% / .14); font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); transition: border-color .3s; }
+  .colab:hover { border-color: hsl(var(--marca) / .55); } .colab:hover h3 { color: hsl(var(--marca)); }
+  .colab .quem, .ficha { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; } .colab h3 { font-size: 16px; line-height: 24px; font-weight: 600; color: hsl(var(--texto)); }
+  .letra { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; font: 700 18px/1 "Inter", sans-serif; background: var(--grad); color: hsl(var(--fundo)); }
+  .cargo { display: inline-block; margin-top: 2px; padding: 2px 10px; border-radius: 99px; font-size: 12px; line-height: 16px; font-weight: 600; background: rgb(59 130 246 / .2); color: #60A5FA; } .cargo.n2 { background: rgb(168 85 247 / .2); color: #C084FC; } .cargo.ot { background: rgb(245 158 11 / .2); color: #FBBF24; }
+  .colab .li { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; } .colab .li span, .colab .pe span { display: inline-flex; align-items: center; gap: 6px; } .colab .pe { display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; }
+  .colab.outra { background: rgb(245 158 11 / .04); } .colab.outra .letra { background: linear-gradient(135deg, #F59E0B, #EA580C); }
+  .caixa { padding: 24px; border-radius: 16px; background: hsl(var(--cartao) / .5); border: 1px solid hsl(var(--borda) / .5); margin-bottom: 24px; }
+  .caixa > h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 18px; line-height: 24px; font-weight: 600; }
+  .ficha { gap: 16px; margin: 0; } .ficha .letra { width: 64px; height: 64px; font-size: 24px; } .ficha h2 { font: 700 24px/32px var(--display); } .ficha div div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; color: hsl(var(--apoio)); }
+  .abas-fb { display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; margin-bottom: 24px; border-radius: 14px; background: hsl(var(--mudo)); color: hsl(var(--apoio)); } .abas-fb button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; border-radius: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; } .abas-fb button[aria-selected="true"] { background: hsl(var(--fundo)); color: hsl(var(--texto)); }
+  .diag { display: flex; gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid hsl(var(--c) / .2); background: hsl(var(--c) / .05); --c: var(--marca); } .diag svg { margin-top: 2px; color: hsl(var(--c)); } .diag b { display: block; font-size: 14px; line-height: 20px; color: hsl(var(--c)); } .diag span { font-size: 12px; line-height: 19px; color: hsl(var(--apoio)); }
+  .quatro .azulejo svg { display: block; margin: 0 auto 4px; color: hsl(var(--marca)); }
+
+  /* Diálogos, dica e aviso */
+  .veu { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .8); animation: surgir .2s; }
+  @keyframes surgir { from { opacity: 0; } }
+  .dialogo { position: relative; width: 100%; max-width: 448px; max-height: 85vh; overflow: auto; padding: 24px; border-radius: 16px; border: 1px solid hsl(var(--borda)); background: hsl(var(--fundo)); box-shadow: 0 10px 30px rgb(0 0 0 / .5); animation: crescer .2s; scrollbar-width: thin; }
+  .dialogo.largo { max-width: 672px; } .dialogo:focus { outline: none; }
+  @keyframes crescer { from { transform: scale(.95); opacity: 0; } }
+  .dialogo h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 20px; font-weight: 600; letter-spacing: -.025em; }
+  .dialogo > .fechar { position: absolute; right: 16px; top: 16px; opacity: .7; } .dialogo > .fechar:hover { opacity: 1; }
+  .progresso { height: 8px; margin: 22px 0 16px; border-radius: 99px; background: hsl(var(--sec)); overflow: hidden; } .progresso i { display: block; height: 100%; width: 0; background: hsl(var(--marca)); }
+  .dialogo .centro { text-align: center; font-size: 14px; line-height: 20px; color: hsl(var(--apoio)); } .dialogo .centro + .centro { margin-top: 16px; font-size: 12px; line-height: 16px; }
+  .ok-import { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; padding: 12px; border-radius: 16px; background: hsl(var(--marca) / .1); border: 1px solid hsl(var(--marca) / .2); font-size: 14px; line-height: 20px; color: hsl(var(--apoio)); } .ok-import svg { width: 32px; height: 32px; color: hsl(var(--marca)); } .ok-import b { display: block; font-size: 16px; line-height: 24px; font-weight: 600; color: hsl(var(--texto)); }
+  .dir { display: flex; justify-content: flex-end; }
+  .val { display: grid; gap: 16px; margin-top: 16px; } .val .cx-v { padding: 16px; border-radius: 16px; border: 1px solid hsl(var(--borda)); background: hsl(var(--cartao)); } .val h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; line-height: 16px; font-weight: 600; }
+  .val .quatro { gap: 12px; } .val .q { padding: 10px; border-radius: 14px; background: hsl(var(--mudo) / .5); text-align: center; font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); } .val .q b { display: block; font-size: 16px; line-height: 24px; color: hsl(var(--texto)); } .val .q svg { display: block; margin: 0 auto 4px; color: hsl(var(--marca)); }
+  .val h5 { margin: 12px 0 8px; font-size: 12px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--apoio)); }
+  .val .fx-l { display: grid; grid-template-columns: 92px 1fr 104px; align-items: center; gap: 8px; font-size: 12px; line-height: 20px; color: hsl(var(--apoio)); } .val .fx-l span:last-child { text-align: right; color: hsl(var(--texto)); } .val .fx-l .progresso { height: 6px; margin: 0; }
+  #dica { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; padding: 14px 16px; border-radius: 12px; border: 1px solid hsl(var(--borda) / .8); background: hsl(var(--cartao) / .96); box-shadow: 0 25px 50px -12px rgb(0 0 0 / .8); font-size: 12px; line-height: 18px; color: hsl(var(--apoio)); white-space: nowrap; opacity: 0; transition: opacity .1s; }
+  #dica.on { opacity: 1; } #dica b { display: block; margin-bottom: 4px; font-size: 14px; line-height: 20px; color: hsl(var(--texto)); } #dica em { font: 600 12px/18px var(--mono); color: hsl(var(--marca)); } #dica .q { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 10px; font-weight: 500; }
+  #aviso-acao { position: fixed; right: 16px; bottom: 62px; z-index: 95; max-width: 340px; padding: 14px 18px; border-radius: 14px; border: 1px solid hsl(var(--borda)); background: hsl(var(--fundo)); box-shadow: 0 10px 30px rgb(0 0 0 / .6); font-size: 14px; line-height: 20px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; } #aviso-acao.on { opacity: 1; transform: none; }
+  .rodape { margin-top: 32px; padding: 24px 0; border-top: 1px solid hsl(var(--borda) / .3); text-align: center; font-size: 12px; line-height: 16px; color: hsl(var(--apoio)); } .rodape b { font-weight: 400; color: hsl(var(--marca) / .7); }
+
+  /* Entrada das telas (só ao trocar de aba) */
+  .entra .kpi, .entra .cartao, .entra .item, .entra .sanfona, .entra .colab { animation: entrar .4s ease-out backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+  @keyframes entrar { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+  .captura *, .captura *::before, .captura *::after { animation: none !important; transition: none !important; } .captura #aviso-acao { display: none; }
+  @media (prefers-reduced-motion: reduce) { html:not(.filme) *, html:not(.filme) *::before, html:not(.filme) *::after { animation: none !important; transition: none !important; } }
+
+  /* Cena automática (?filme) */
+  .filme, .filme body { overflow: hidden; } .filme .ver-tabela { display: none; }
+  #palco { transform-origin: 0 0; }
+  #cursor { position: fixed; left: 0; top: 0; z-index: 9998; pointer-events: none; width: 28px; height: 28px; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .6)); }
+  #anel { position: fixed; left: 0; top: 0; z-index: 9997; pointer-events: none; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid hsl(var(--marca)); opacity: 0; }
+
+  @media (max-width: 1279px) { .contadores { display: none; } .abas { overflow-x: auto; scrollbar-width: none; } }
+  @media (max-width: 1023px) {
+    .duas { grid-template-columns: minmax(0, 1fr); } .quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grade-kpi, .campos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .topo .miolo { flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; gap: 10px; } .marca { gap: 12px; } .marca-ic { width: 42px; height: 42px; } .topo .direita { width: 100%; } .usuario { margin-left: auto; }
+    .abas { display: flex; } .abas .longo { display: none; } .abas .curto { display: inline; } .filtros { margin: 20px 0 28px; } .grade-kpi, .campos, .cinco { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .tres { grid-template-columns: minmax(0, 1fr); }
+    .kpi { padding: 16px; } .kpi .chip { display: none; } .kpi b { font-size: 24px; line-height: 30px; } .kpi span { font-size: 13px; line-height: 18px; margin-top: 8px; }
+    .cartao { padding: 18px; } .cartao.tabela-perf { padding: 0; } .resumo { padding: 20px; } .item { padding: 18px; gap: 12px; } .item h4 { flex-wrap: wrap; font-size: 16px; gap: 4px 12px; } .secao .btn { position: static; margin: 12px 0 0 16px; }
+    .sanfona > button { padding: 18px; font-size: 16px; line-height: 22px; gap: 10px; } .sanfona > button > .seta { flex: none; } .sanfona .corpo > div > div { padding: 0 18px 18px; } .campo:has(.calendario) { position: static; } .campos { position: relative; } .calendario { flex-direction: column; left: 0; right: 0; top: 100px; width: 100%; max-height: 420px; } .calendario .mes .dias { justify-content: center; } .cab-fb { flex-direction: column; align-items: flex-start; } .abas-fb { grid-template-columns: repeat(2, 1fr); } .rodape { padding-bottom: 64px; }
+  }
+  @media (max-width: 520px) { .quatro { grid-template-columns: minmax(0, 1fr); } .val .quatro, .caixa .quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } .topo .txt { display: none; } .calendario .mes .dias button { width: 100%; } }
+</style>
+</head>
+<body>
+<div id="palco">
+  <header class="topo"><div class="miolo" id="topo"></div></header>
+  <main class="miolo" id="conteudo"></main>
+  <footer class="rodape"><div class="miolo">Dashboard de Suporte Técnico • Dados carregados via Excel, <b>atendimentos_novembro_demo.xlsx</b> importado em 01/12/2026, 08:14</div></footer>
+</div>
+<div id="dica" role="tooltip"></div>
+<div id="aviso-acao" role="status"></div>
+
+<script>
+// Todos os nomes, atendimentos e números abaixo são gerados aqui mesmo, para a demonstração.
+// Ícones: Lucide (licença ISC).
+const c = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`, p = (...d) => d.map(x => `<path d="${x}"/>`).join('');
+const FOLHA = p('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', 'M14 2v4a2 2 0 0 0 2 2h4'), ESCUDO = 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z', BANDEJA = 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4';
+const IC = {
+  planilha: FOLHA + p('M8 13h2', 'M14 13h2', 'M8 17h2', 'M14 17h2'),
+  pulso: p('M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'),
+  nuvem: p('M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'), subir: p(BANDEJA, 'm17 8-5-5-5 5', 'M12 3v12'), baixar: p(BANDEJA, 'm7 10 5 5 5-5', 'M12 15V3'),
+  check: c(12, 12, 10) + p('m9 12 2 2 4-4'), triangulo: p('m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4', 'M12 17h.01'),
+  xis: c(12, 12, 10) + p('m15 9-6 6', 'm9 9 6 6'), info: c(12, 12, 10) + p('M12 16v-4', 'M12 8h.01'), alerta: c(12, 12, 10) + p('M12 8v4', 'M12 16h.01'),
+  coroa: p('M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z', 'M5 21h14'),
+  escudo: p(ESCUDO), 'escudo-alerta': p(ESCUDO, 'M12 8v4', 'M12 16h.01'),
+  ajustes: p('M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z') + c(12, 12, 3),
+  sair: p('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'),
+  painel: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  barras: p('M3 3v16a2 2 0 0 0 2 2h16', 'M18 17V9', 'M13 17V5', 'M8 17v-3'), pessoas: p('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75') + c(9, 7, 4),
+  'mais-pessoa': p('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M19 8v6', 'M22 11h-6') + c(9, 7, 4),
+  lampada: p('M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', 'M9 18h6', 'M10 22h4'),
+  frasco: p('M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2', 'M6.453 15h11.094', 'M8.5 2h7'),
+  mensagem: p('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', 'M13 8H7', 'M17 12H7'), filtro: p('M22 3H2l8 9.46V19l4 2v-8.54L22 3z'),
+  calendario: '<rect width="18" height="18" x="3" y="4" rx="2"/>' + p('M8 2v4', 'M16 2v4', 'M3 10h18'), baixo: p('m6 9 6 6 6-6'), cima: p('m18 15-6-6-6 6'), direita: p('m9 18 6-6-6-6'), voltar: p('m12 19-7-7 7-7', 'M19 12H5'),
+  cronometro: p('M10 2h4', 'm12 14 3-3') + c(12, 14, 8), relogio: c(12, 12, 10) + p('M12 6v6l4 2'),
+  ampulheta: p('M5 22h14', 'M5 2h14', 'M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22', 'M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'),
+  estrela: p('M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'),
+  girar: p('M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8', 'M21 3v5h-5', 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16', 'M8 16H3v5'),
+  joinha: p('M7 10v12', 'M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'),
+  tendencia: p('m22 7-8.5 8.5-5-5L2 17', 'M16 7h6v6'), queda: p('m22 17-8.5-8.5-5 5L2 7', 'M16 17h6v-6'),
+  medalha: p('m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526') + c(12, 8, 6),
+  trofeu: p('M6 9H4.5a2.5 2.5 0 0 1 0-5H6', 'M18 9h1.5a2.5 2.5 0 0 0 0-5H18', 'M4 22h16', 'M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22', 'M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22', 'M18 2H6v7a6 6 0 0 0 12 0V2Z'),
+  busca: c(11, 11, 8) + p('m21 21-4.3-4.3'), ordenar: p('m21 16-4 4-4-4', 'M17 20V4', 'm3 8 4-4 4 4', 'M7 4v16'),
+  raio: p('M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'),
+  alvo: c(12, 12, 10) + c(12, 12, 6) + c(12, 12, 2), comparar: c(5, 6, 3) + c(19, 18, 3) + p('M12 6h5a2 2 0 0 1 2 2v7', 'm15 9-3-3 3-3', 'M12 18H7a2 2 0 0 1-2-2V9', 'm9 15 3 3-3 3'),
+  banco: '<ellipse cx="12" cy="5" rx="9" ry="3"/>' + p('M3 5v14a9 3 0 0 0 18 0V5', 'M3 12a9 3 0 0 0 18 0'), predio: p('M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z', 'M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2', 'M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2', 'M10 6h4', 'M10 10h4', 'M10 14h4', 'M10 18h4'),
+  carregando: p('M21 12a9 9 0 1 1-6.219-8.56'), feito: p('M20 6 9 17l-5-5'), fechar: p('M18 6 6 18', 'm6 6 12 12'), tabela: '<rect width="18" height="18" x="3" y="3" rx="2"/>' + p('M12 3v18', 'M3 9h18', 'M3 15h18'),
+  prancheta: '<rect width="8" height="4" x="8" y="2" rx="1"/>' + p('M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2', 'm9 14 2 2 4-4'), fones: p('M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3'),
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ---------- Base fictícia: 30 dias de atendimentos gerados com semente fixa ---------- */
+const AGENTES = [
+  { nome: 'Ana L.', peso: 18, tma: 19, espera: 4, nps: 4.8, aval: .52, rech: .10, resol: 4, nivel: 'N1' },
+  { nome: 'Bruno T.', peso: 16, tma: 24, espera: 6, nps: 4.6, aval: .44, rech: .14, resol: 5, nivel: 'N1' },
+  { nome: 'Carla M.', peso: 15, tma: 31, espera: 9, nps: 4.3, aval: .38, rech: .19, resol: 7, nivel: 'N2' },
+  { nome: 'Diego F.', peso: 13, tma: 22, espera: 5, nps: 4.7, aval: .47, rech: .12, resol: 5, nivel: 'N1' },
+  { nome: 'Elisa R.', peso: 12, tma: 38, espera: 14, nps: 3.9, aval: .29, rech: .27, resol: 12, nivel: 'N2' },
+  { nome: 'Fábio N.', peso: 10, tma: 27, espera: 8, nps: 4.4, aval: .35, rech: .16, resol: 6, nivel: 'N1' },
+  { nome: 'Gabi S.', peso: 9, tma: 17, espera: 3, nps: 4.9, aval: .58, rech: .08, resol: 3, nivel: 'N1' },
+  { nome: 'Heitor P.', peso: 7, tma: 44, espera: 31, nps: 4.1, aval: .18, rech: .22, resol: 9, nivel: 'N2' },
+];
+const DEPTOS = [['Suporte N1', 68], ['Suporte N2', 22], ['Plantão', 10]];
+const MOTIVOS = [
+  ['Dúvida de uso', 26, 'Dúvidas/Suporte'], ['Configuração de conta', 18, 'Configuração'], ['Instabilidade', 14, 'Instabilidade/Falhas'],
+  ['Integração com terceiros', 11, 'Configuração'], ['Mensagens não entregues', 10, 'Comunicação'], ['Encaminhado ao N2', 8, 'Outros'],
+  ['Abandono', 7, 'Outros'], ['Outros', 6, 'Outros'],
+];
+const CATEGORIA = Object.fromEntries(MOTIVOS.map(m => [m[0], m[2]]));
+const CORES = ['hsl(160 84% 50%)', 'hsl(200 90% 55%)', 'hsl(280 80% 60%)', 'hsl(42 95% 55%)', 'hsl(0 75% 55%)', 'hsl(180 70% 50%)', 'hsl(240 70% 60%)', 'hsl(320 70% 55%)'];
+const COR_MOTIVO = Object.fromEntries(MOTIVOS.map((m, i) => [m[0], CORES[i % CORES.length]]));
+const DIAS = 30, SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']; // 01/11 cai em um domingo
+const dd = (d) => String(d + 1).padStart(2, '0'), rotDia = (d) => dd(d) + '/11';
+
+function semente(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function sortear(rnd, lista, pesoDe) { const total = lista.reduce((a, x) => a + pesoDe(x), 0); let r = rnd() * total; for (const x of lista) { r -= pesoDe(x); if (r <= 0) return x; } return lista[lista.length - 1]; }
+
+const TICKETS = (() => {
+  const rnd = semente(20261101), rndResol = semente(77), fatorSemana = [.25, 1.15, 1.05, 1, 1, .95, .55], saida = [], leadsDe = {};
+  let seq = 0;
+  for (let d = 0; d < DIAS; d++) {
+    const n = Math.round(58 * fatorSemana[d % 7] * (.85 + rnd() * .3));
+    for (let i = 0; i < n; i++) {
+      const a = sortear(rnd, AGENTES, x => x.peso);
+      let duracao = Math.max(2, Math.round(a.tma * (.35 + rnd() * 1.3)));
+      if (rnd() < .045) duracao = Math.round(240 + rnd() * 900);
+      const espera = Math.min(240, Math.round(-Math.log(1 - rnd()) * a.espera));
+      let nps = null;
+      if (rnd() < a.aval) { const p5 = (a.nps - 3) / 2, r = rnd(); nps = r < p5 ? 5 : r < p5 + (1 - p5) * .55 ? 4 : r < p5 + (1 - p5) * .8 ? 3 : r < p5 + (1 - p5) * .93 ? 2 : 1; }
+      const meus = leadsDe[a.nome] || (leadsDe[a.nome] = []);
+      let lead;
+      if (meus.length > 5 && rnd() < a.rech) lead = meus[meus.length - 1 - Math.floor(rnd() * Math.min(40, meus.length))];
+      else { lead = 'CT-' + String(++seq).padStart(4, '0'); meus.push(lead); }
+      saida.push({ dia: d, agente: a.nome, depto: sortear(rnd, DEPTOS, x => x[1])[0], motivo: sortear(rnd, MOTIVOS, x => x[1])[0], duracao, espera, nps, lead, resol: a.resol * (.4 + rndResol() * 1.2) });
+    }
+  }
+  return saida;
+})();
+
+/* ---------- Modo de abertura e estado ---------- */
+const RAIZ = document.documentElement, CAPTURA = /[?&]captura\b/.test(location.search), FILME = !CAPTURA && /[?&]filme\b/.test(location.search);
+if (CAPTURA) RAIZ.classList.add('captura'); if (FILME) RAIZ.classList.add('filme');
+const PARADO = CAPTURA || (!FILME && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const $ = (s, raiz = document) => raiz.querySelector(s), $$ = (s, raiz = document) => [...raiz.querySelectorAll(s)];
+
+const ABAS = [['executiva', 'Visão Executiva', 'painel', false, 'Executivo'], ['operacional', 'Análise Operacional', 'barras', false, 'Operacional'], ['performance', 'Performance', 'pessoas', false, 'Agentes'],
+  ['insights', 'Insights', 'lampada', true, 'Insights'], ['avancada', 'Análise Avançada', 'frasco', true, 'Avançada'], ['feedback', 'Feedback', 'mensagem', true, 'Feedback']];
+const FILTRO_VAZIO = { agente: '', periodo: null, depto: '', motivo: '', aval: 'todos' };
+let filtros = { ...FILTRO_VAZIO }, aba = 'executiva', papel = 'admin', colab = null;
+let emTabela = {}, fechadas = {}, ordem = { campo: 'total', dir: 'desc' }, busca = '', sincronizando = false;
+let atual = {}; // último cálculo: { tk, r, ag }
+
+/* ---------- Cálculos ---------- */
+const media = (v) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, soma = (v) => v.reduce((a, b) => a + b, 0);
+const nf = (n) => Math.round(n).toLocaleString('pt-BR');
+const dec = (n, casas = 1) => n == null ? 'n/d' : n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function tempo(min) { min = Math.round(min); if (min < 60) return min + 'min'; const h = Math.floor(min / 60), m = min % 60; return m ? `${h}h ${m}min` : `${h}h`; }
+function curto(min) { min = Math.round(min); const h = Math.floor(min / 60); return h ? `${h}h ${String(min % 60).padStart(2, '0')}m` : `${min}m`; }
+const relogio = (min) => `${nf(Math.floor(min / 60))}:${String(Math.round(min) % 60).padStart(2, '0')}`;
+function quantil(ord, q) { if (!ord.length) return 0; const k = (ord.length - 1) * q, b = Math.floor(k); return ord[b] + (ord[b + 1] !== undefined ? (k - b) * (ord[b + 1] - ord[b]) : 0); }
+function desvio(v) { const m = media(v); return Math.sqrt(media(v.map(x => (x - m) ** 2))); }
+function contar(tk, chave) { const o = {}; tk.forEach(t => { const k = chave(t); o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); }
+function escala(max, n = 4) { // passos redondos, como os eixos do painel real
+  const bruto = Math.max(max, n) / n, dez = 10 ** Math.ceil(Math.log10(bruto)), passo = dez === 10 ? Math.ceil(bruto) : Math.ceil(bruto / dez / .05) * .05 * dez;
+  return Array.from({ length: n + 1 }, (_, i) => Math.round(i * passo * 100) / 100);
+}
+
+function filtrados() {
+  const [ini, fim] = filtros.periodo || [0, DIAS - 1];
+  return TICKETS.filter(t => t.dia >= ini && t.dia <= fim && (!filtros.agente || t.agente === filtros.agente) && (!filtros.depto || t.depto === filtros.depto) &&
+    (!filtros.motivo || t.motivo === filtros.motivo) && (filtros.aval === 'todos' || (filtros.aval === 'avaliado') === (t.nps !== null)));
+}
+function resumir(tk) {
+  const dur = tk.map(t => t.duracao).sort((a, b) => a - b);
+  const q1 = quantil(dur, .25), q3 = quantil(dur, .75), limite = q3 + 1.5 * (q3 - q1);
+  const normais = dur.filter(d => d <= limite), fora = dur.filter(d => d > limite);
+  const notas = tk.filter(t => t.nps !== null).map(t => t.nps);
+  const unicos = new Set(tk.map(t => t.lead)).size;
+  return { total: tk.length, unicos, rechamadas: tk.length - unicos, taxaRech: pct(tk.length - unicos, tk.length), limite, tmaNormal: media(normais), tmaCritico: media(fora), outliers: fora.length,
+    tme: media(tk.map(t => t.espera)), nps: notas.length ? media(notas) : null, avaliados: notas.length, pendentes: tk.length - notas.length, taxaAval: pct(notas.length, tk.length), detratores: notas.filter(n => n < 4).length };
+}
+function porAgente(tk, limite) {
+  const grupos = {};
+  tk.forEach(t => (grupos[t.agente] || (grupos[t.agente] = [])).push(t));
+  return Object.entries(grupos).map(([nome, g]) => {
+    const unicos = new Set(g.map(t => t.lead)).size, notas = g.filter(t => t.nps !== null).map(t => t.nps), dur = g.map(t => t.duracao);
+    return { nome, total: g.length, unicos, duplicados: g.length - unicos, rech: pct(g.length - unicos, g.length), tma: Math.round(media(dur.filter(d => d <= limite))),
+      tme: Math.round(media(g.map(t => t.espera))), tmr: Math.round(media(g.map(t => t.resol))), nps: notas.length ? Math.round(media(notas) * 10) / 10 : null, avaliacoes: notas.length, pendentes: g.length - notas.length, taxaAval: pct(notas.length, g.length),
+      outliers: dur.filter(d => d > limite).length, geral: media(dur), maximo: Math.max(...dur), desvio: desvio(dur) };
+  });
+}
+
+/* ---------- Movimento: números que contam e gráficos que se transformam ---------- */
+const memoria = {}, correndo = {}, suave = (k) => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k;
+function mover(id, ms, passo) {
+  if (PARADO) return passo(1);
+  const eu = correndo[id] = {}, t0 = performance.now();
+  (function quadro() { if (correndo[id] !== eu) return; const k = Math.min(1, (performance.now() - t0) / ms); passo(suave(k)); if (k < 1) requestAnimationFrame(quadro); })();
+}
+const FORMATO = { int: nf, tempo, pct: (v) => Math.round(v) + '%', dec: (v) => dec(v) };
+const num = (id, v, f = 'int', cls = '') => v == null ? `<b class="${cls}">n/d</b>` : `<b class="${cls}" data-num="${id}" data-v="${v}" data-f="${f}">${FORMATO[f](v)}</b>`;
+function contarNumeros(ms = 700) {
+  $$('[data-num]').forEach(el => {
+    const id = 'n:' + el.dataset.num, para = Number(el.dataset.v), de = memoria[id] ?? para, f = FORMATO[el.dataset.f];
+    if (de === para) { memoria[id] = para; return; }
+    mover(id, ms, k => { const v = mix(de, para, k); memoria[id] = k === 1 ? para : v; el.textContent = f(memoria[id]); });
+  });
+}
+
+/* ---------- Gráficos (SVG escrito à mão, com as medidas do painel real) ---------- */
+const DICAS = {};
+const svg = (W, H, dentro) => `<svg class="g" viewBox="0 0 ${W} ${H}" role="img">${dentro}</svg>`;
+function transformar(id, novo, nascer, pintar, sumir, ms) { // interpola cada item pelo id entre o desenho anterior e o novo
+  const antes = memoria[id] || { itens: {}, max: novo.max }, ids = [...Object.keys(novo.itens), ...(sumir ? Object.keys(antes.itens).filter(k => !novo.itens[k]) : [])];
+  mover(id, ms || 800, k => {
+    const itens = {};
+    ids.forEach(i => { const B = novo.itens[i] || sumir(antes.itens[i]), A = antes.itens[i] || nascer(B), o = { ...B }; for (const q in B) if (typeof B[q] === 'number') o[q] = mix(A[q], B[q], k); if (k < 1 || novo.itens[i]) itens[i] = o; });
+    const estado = { itens, max: mix(antes.max, novo.max, k) };
+    memoria[id] = estado; pintar(estado);
+  });
+}
+const GRAFICOS = {
+  agentes(el, { ag }) {
+    const W = el.clientWidth, H = el.clientHeight, eixo = W < 430 ? 76 : 140, x0 = eixo + 5, x1 = W - 12, y0 = 5, y1 = H - 35;
+    const lista = [...ag].sort((a, b) => b.unicos - a.unicos).slice(0, 10), marcas = escala(Math.max(...lista.map(a => a.total), 1)), faixa = (y1 - y0) / Math.max(lista.length, 1), alt = Math.min(faixa * .8, 44);
+    const itens = {}; lista.forEach((a, i) => { itens[a.nome] = { y: y0 + faixa * (i + .5), h: alt, un: a.unicos, dup: a.duplicados, a: 1 }; DICAS['a:' + a.nome] = `<b>${a.nome}</b>Total: <em style="color:#fff">${nf(a.total)}</em><br>Únicos: <em>${nf(a.unicos)}</em><br>Duplicados: <em style="color:hsl(0 75% 60%)">${nf(a.duplicados)}</em>`; });
+    transformar('g:agentes', { itens, max: marcas[4] }, B => ({ ...B, un: 0, dup: 0 }), ({ itens, max }) => {
+      const x = v => x0 + (x1 - x0) * v / max;
+      el.innerHTML = svg(W, H, `<defs><linearGradient id="gb"><stop offset="0" stop-color="hsl(160 84% 50%)"/><stop offset="1" stop-color="hsl(200 90% 55%)"/></linearGradient></defs>` +
+        marcas.map((m, i) => { const X = x0 + (x1 - x0) * i / 4; return `<line class="grade" x1="${X}" x2="${X}" y1="${y0}" y2="${y1}"/><line class="marca-eixo" x1="${X}" x2="${X}" y1="${y1}" y2="${y1 + 6}"/><text x="${X}" y="${y1 + 20}" font-size="11" text-anchor="middle">${nf(m)}</text>`; }).join('') +
+        Object.entries(itens).map(([n, b]) => { const X = x(b.un), X2 = x(b.un + b.dup), t = b.y - b.h / 2, r = Math.min(8, (X2 - X) / 1.2, b.h / 2);
+          return `<g class="fx barra" data-dica="a:${n}" opacity="${b.a}"><rect class="fundo" x="${x0}" y="${b.y - faixa / 2}" width="${x1 - x0}" height="${faixa}"/><line class="marca-eixo" x1="${x0 - 6}" x2="${x0}" y1="${b.y}" y2="${b.y}"/><text x="${x0 - 9}" y="${b.y + 4}" font-size="11.5" text-anchor="end">${n}</text>
+            <path fill="url(#gb)" d="M${x0} ${t}H${X}v${b.h}H${x0}z"/>${X2 - X > .5 ? `<path fill="hsl(0 85% 65%)" opacity=".55" d="M${X} ${t}H${X2 - r}a${r} ${r} 0 0 1 ${r} ${r}V${t + b.h - r}a${r} ${r} 0 0 1 ${-r} ${r}H${X}z"/>` : ''}</g>`; }).join(''));
+    }, A => ({ ...A, un: 0, dup: 0, a: 0 }));
+  },
+  evolucao(el, { tk }) {
+    const W = el.clientWidth, H = el.clientHeight, x0 = 44, x1 = W - 12, y0 = 5, y1 = H - 35, [ini, fim] = filtros.periodo || [0, DIAS - 1], n = fim - ini + 1;
+    const v = Array(n).fill(0); tk.forEach(t => v[t.dia - ini]++);
+    const marcas = escala(Math.max(...v)), itens = {}; v.forEach((q, i) => { itens[ini + i] = { x: n > 1 ? x0 + (x1 - x0) * i / (n - 1) : (x0 + x1) / 2, v: q }; DICAS['e:' + (ini + i)] = `<b>${rotDia(ini + i)}</b>Atendimentos: <em>${q}</em>`; });
+    transformar('g:evolucao', { itens, max: marcas[4] }, B => ({ ...B, v: 0 }), ({ itens, max }) => {
+      const pts = Object.entries(itens).sort((a, b) => a[0] - b[0]).map(([d, q]) => [q.x, y1 - (y1 - y0) * q.v / max, Number(d)]), passo = Math.ceil(n / Math.max(2, Math.floor((x1 - x0) / 38))), traco = curva(pts), larg = (x1 - x0) / Math.max(1, n - 1);
+      el.innerHTML = svg(W, H, `<defs><linearGradient id="ga" x2="0" y2="1"><stop offset="0" stop-color="hsl(160 84% 50%)" stop-opacity=".3"/><stop offset="1" stop-color="hsl(160 84% 50%)" stop-opacity="0"/></linearGradient></defs>` +
+        marcas.map((m, i) => { const Y = y1 - (y1 - y0) * i / 4; return `<line class="grade" x1="${x0}" x2="${x1}" y1="${Y}" y2="${Y}"/><line class="marca-eixo" x1="${x0 - 6}" x2="${x0}" y1="${Y}" y2="${Y}"/><text x="${x0 - 9}" y="${Y + 3.5}" font-size="10.5" text-anchor="end">${nf(m)}</text>`; }).join('') +
+        `<path fill="url(#ga)" d="${traco}L${pts[n - 1][0]} ${y1}L${pts[0][0]} ${y1}z"/><path fill="none" stroke="hsl(160 84% 50%)" stroke-width="2.5" d="${traco}"/>` +
+        pts.map(([X, Y, d], i) => `<g class="fx" data-dica="e:${d}"><rect x="${X - larg / 2}" y="${y0}" width="${larg}" height="${y1 - y0}"/><line class="linha" x1="${X}" x2="${X}" y1="${y0}" y2="${y1}" stroke="#ccc" stroke-opacity=".5"/><circle class="ponto" cx="${X}" cy="${Y}" r="6" fill="hsl(160 84% 50%)" stroke="hsl(225 25% 3%)" stroke-width="2"/></g>` +
+          ((n - 1 - i) % passo === 0 ? `<line class="marca-eixo" x1="${X}" x2="${X}" y1="${y1}" y2="${y1 + 6}"/><text x="${X}" y="${y1 + 20}" font-size="10.5" text-anchor="middle">${rotDia(d)}</text>` : '')).join(''));
+    });
+  },
+  motivos(el, { tk }) {
+    const W = el.clientWidth, H = el.clientHeight, cx = W / 2, cy = H / 2, total = tk.length, itens = {}; let a = 0;
+    contar(tk, t => t.motivo).forEach(([m, v]) => { itens[m] = { a, b: a += v / total * Math.PI * 2, q: v / total }; DICAS['m:' + m] = `<b>${m}</b><em>${nf(v)}</em> atendimentos, ${pct(v, total)}%`; });
+    const pt = (r, g) => `${(cx + r * Math.cos(g)).toFixed(2)} ${(cy - r * Math.sin(g)).toFixed(2)}`;
+    transformar('g:motivos', { itens, max: 1 }, B => ({ ...B, a: 0, b: 0, q: 0 }), ({ itens }) => {
+      el.innerHTML = svg(W, H, Object.entries(itens).map(([m, s]) => { const g = s.b - s.a; if (g < .004) return ''; const fim = Math.min(s.b, s.a + 6.2825), meio = (s.a + s.b) / 2, grande = g > Math.PI ? 1 : 0, X = cx + 102 * Math.cos(meio), Y = cy - 102 * Math.sin(meio);
+        return `<path data-dica="m:${m}" fill="${COR_MOTIVO[m]}" stroke="#fff" stroke-opacity=".9" d="M${pt(80, s.a)}A80 80 0 ${grande} 0 ${pt(80, fim)}L${pt(50, fim)}A50 50 0 ${grande} 1 ${pt(50, s.a)}z"/>${s.q >= .04 ? `<text style="fill:${COR_MOTIVO[m]}" x="${X}" y="${Y + 5}" font-size="16" text-anchor="${X > cx + 4 ? 'start' : X < cx - 4 ? 'end' : 'middle'}">${Math.round(s.q * 100)}%</text>` : ''}`; }).join(''));
+    }, A => ({ ...A, a: A.b, q: 0 }));
+  },
+  matriz(el, { ag }) {
+    const W = el.clientWidth, H = el.clientHeight, x0 = W < 430 ? 46 : 70, x1 = W - 20, y0 = 20, y1 = H - 60, META = 30, volMedio = Math.round(media(ag.map(a => a.unicos)));
+    const tmas = ag.map(a => a.tma), min = Math.min(...tmas, META), max = Math.max(...tmas, META), passo = Math.max(1, Math.ceil((max - min + 2) / 4)), base = Math.max(0, Math.floor((min - 1) / passo) * passo), mx = Array.from({ length: Math.ceil((max + 1 - base) / passo) + 1 }, (_, i) => base + i * passo), my = escala(Math.max(...ag.map(a => a.unicos), 1));
+    const X = v => x0 + (x1 - x0) * (v - base) / (mx[mx.length - 1] - base), Y = v => y1 - (y1 - y0) * v / my[4], itens = {}, cores = {};
+    ag.forEach(a => { const [nome, cor] = quadrante(a, META, volMedio); cores[a.nome] = cor; itens[a.nome] = { x: X(a.tma), y: Y(a.unicos), r: 6.5 };
+      DICAS['q:' + a.nome] = `<b>${a.nome}</b>TMA: <em>${a.tma}min</em><br>Volume: <em>${nf(a.unicos)} atendimentos</em>${a.nps != null ? `<br>NPS: <em>${dec(a.nps)}</em>` : ''}<br><span class="q" style="color:${cor};background:color-mix(in srgb, ${cor} 13%, transparent)">${nome}</span>`; });
+    transformar('g:matriz', { itens, max: 1 }, B => ({ ...B, y: y1, r: 0 }), ({ itens }) => {
+      el.innerHTML = svg(W, H, mx.map(m => `<line class="grade" x1="${X(m)}" x2="${X(m)}" y1="${y0}" y2="${y1}"/><line class="marca-eixo" x1="${X(m)}" x2="${X(m)}" y1="${y1}" y2="${y1 + 6}"/><text x="${X(m)}" y="${y1 + 20}" font-size="10.5" text-anchor="middle">${m}</text>`).join('') +
+        my.map(m => `<line class="grade" x1="${x0}" x2="${x1}" y1="${Y(m)}" y2="${Y(m)}"/><line class="marca-eixo" x1="${x0 - 6}" x2="${x0}" y1="${Y(m)}" y2="${Y(m)}"/><text x="${x0 - 9}" y="${Y(m) + 3.5}" font-size="10.5" text-anchor="end">${nf(m)}</text>`).join('') +
+        `<path d="M${x0} ${y0}V${y1}H${x1}" fill="none" stroke="hsl(225 15% 25%)"/><g stroke="hsl(225 10% 50%)" stroke-width="2" stroke-dasharray="5 5"><line x1="${X(META)}" x2="${X(META)}" y1="${y0}" y2="${y1}"/><line x1="${x0}" x2="${x1}" y1="${Y(volMedio)}" y2="${Y(volMedio)}"/></g>
+        <text x="${X(META)}" y="${y0 - 7}" font-size="10" text-anchor="middle" style="fill:hsl(225 10% 64%)">Meta TMA: ${META}min</text><text x="${x1 - 4}" y="${Y(volMedio) - 7}" font-size="10" text-anchor="end" style="fill:hsl(225 10% 64%)">Média: ${volMedio}</text>
+        <text x="${(x0 + x1) / 2}" y="${H - 14}" font-size="11.5" text-anchor="middle">TMA (min) →</text><text transform="translate(${x0 - 42} ${(y0 + y1) / 2}) rotate(-90)" font-size="11.5" text-anchor="middle">Volume ↑</text>` +
+        Object.entries(itens).map(([n, q]) => `<circle data-dica="q:${n}" cx="${q.x}" cy="${q.y}" r="${q.r}" fill="${cores[n] || '#777'}" stroke="hsl(225 25% 3%)" stroke-width="2"/>`).join(''));
+    }, A => ({ ...A, r: 0 }));
+  },
+};
+function quadrante(a, meta, vol) {
+  if (a.unicos >= vol) return a.tma <= meta ? ['Alta Performance', CORES[0]] : ['Produtivo (Lento)', CORES[1]];
+  return a.tma <= meta ? ['Eficiente (Baixo Vol.)', 'hsl(35 95% 55%)'] : ['Atenção Crítica', CORES[4]];
+}
+function curva(pt) { // interpolação monotônica: suaviza sem inventar pico entre dois dias
+  const n = pt.length; if (n < 3) return 'M' + pt.map(q => `${q[0]} ${q[1]}`).join('L');
+  const s = [], m = []; for (let i = 0; i < n - 1; i++) s[i] = (pt[i + 1][1] - pt[i][1]) / (pt[i + 1][0] - pt[i][0]);
+  m[0] = s[0]; m[n - 1] = s[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = s[i - 1] * s[i] <= 0 ? 0 : Math.sign(s[i]) * Math.min(Math.abs(s[i - 1]), Math.abs(s[i]), Math.abs(s[i - 1] + s[i]) / 4) * 2;
+  let d = `M${pt[0][0]} ${pt[0][1].toFixed(2)}`; for (let i = 0; i < n - 1; i++) { const h = (pt[i + 1][0] - pt[i][0]) / 3; d += `C${(pt[i][0] + h).toFixed(2)} ${(pt[i][1] + m[i] * h).toFixed(2)} ${(pt[i + 1][0] - h).toFixed(2)} ${(pt[i + 1][1] - m[i + 1] * h).toFixed(2)} ${pt[i + 1][0].toFixed(2)} ${pt[i + 1][1].toFixed(2)}`; }
+  return d;
+}
+function pintarGraficos() { $$('[data-graf]').forEach(el => atual.tk.length ? GRAFICOS[el.dataset.graf](el, atual) : el.innerHTML = '<div class="vazio">Sem dados disponíveis</div>'); }
+
+/* ---------- Telas ---------- */
+const secao = (titulo, sub, extra = '') => `<div class="secao"><h2>${titulo}</h2><p>${sub}</p>${extra}</div>`;
+const tabela = (cab, linhas, cls = '') => `<div class="rolagem"><table class="tab ${cls}"><thead><tr>${cab.map(([r, tipo]) => `<th class="${tipo === 'e' ? 'e' : ''}">${r}</th>`).join('')}</tr></thead><tbody>${linhas.map(l => { const tr = Array.isArray(l) ? { c: l } : l; return `<tr class="${tr.t || ''}">${tr.c.map((v, i) => `<td class="${cab[i][1] || ''}">${v}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+function kpi(id, titulo, valor, f, sub, icone, tipo, i, par) { return `<div class="kpi ${tipo || ''} ${par ? 'par' : ''}" style="--i:${i}" data-kpi="${id}"><div><small>${titulo}</small>${num(id, valor, f)}${sub ? `<span>${sub}</span>` : ''}</div><div class="chip">${ic(icone, 'g5')}</div></div>`; }
+
+function telaExecutiva({ r }) {
+  return secao('Visão Executiva', `Indicadores consolidados por contato único, ${nf(r.rechamadas)} duplicidades removidas de ${nf(r.total)} registros`) + `<section class="grade-kpi">
+    ${kpi('contatos', 'Total de Contatos', r.unicos, 'int', 'contatos únicos', 'pessoas', 'primario', 0)}
+    ${kpi('tma-op', 'TMA Operacional', r.tmaNormal, 'tempo', 'Média sem Outliers', 'cronometro', 'sucesso', 1, true)}
+    ${kpi('tma-cr', 'TMA Crítico', r.tmaCritico, 'tempo', 'Média de Outliers', 'alerta', 'atencao', 2, true)}
+    ${kpi('tme', 'TME', r.tme, 'tempo', 'Tempo Médio de Espera', 'ampulheta', r.tme > 60 ? 'atencao' : '', 3)}
+    ${kpi('nps', 'NPS Médio', r.nps, 'dec', 'escala de 1 a 5', 'estrela', r.nps >= 4.5 ? 'sucesso' : '', 4)}
+    ${kpi('rech', 'Taxa de Rechamadas', r.taxaRech, 'pct', nf(r.rechamadas) + ' rechamadas', 'girar', r.taxaRech > 20 ? 'atencao' : '', 5)}
+    ${kpi('aval', 'Taxa de Avaliação', r.taxaAval, 'pct', nf(r.avaliados) + ' respostas', 'joinha', r.taxaAval < 30 ? 'atencao' : '', 6)}
+    ${kpi('pend', 'Avaliações Pendentes', r.pendentes, 'int', 'sem nota do cliente', 'alerta', r.pendentes > r.total * .7 ? 'atencao' : '', 7)}
+    ${kpi('total', 'Total de Atendimentos', r.total, 'int', 'Registros Totais', 'planilha', '', 8)}
+  </section>`;
+}
+
+function telaOperacional({ tk, r, ag }) {
+  const porVolume = [...ag].sort((a, b) => b.unicos - a.unicos), [ini, fim] = filtros.periodo || [0, DIAS - 1], porDia = Array.from({ length: fim - ini + 1 }, (_, i) => [rotDia(ini + i), 0]);
+  tk.forEach(t => porDia[t.dia - ini][1]++);
+  const motivos = contar(tk, t => t.motivo), validos = ag.filter(a => a.unicos >= 2), volMedio = Math.round(media(ag.map(a => a.unicos)));
+  const cartao = (id, titulo, alt, tab, rodape, i) => `<div class="cartao" id="g-${id}" style="--i:${i * 2}"><h3 class="cab-graf"><span class="mini">${ic('tendencia')}</span>${titulo}<button class="ver-tabela" data-visao="${id}" aria-pressed="${!!emTabela[id]}" title="${emTabela[id] ? 'Ver como gráfico' : 'Ver como tabela'}" aria-label="${emTabela[id] ? 'Ver como gráfico' : 'Ver como tabela'}">${ic(emTabela[id] ? 'barras' : 'tabela')}</button></h3>
+    ${emTabela[id] ? `<div class="rolagem alta" style="height:${alt}px">${tab()}</div>` : `<div class="graf" data-graf="${id}" style="height:${alt}px" aria-label="${titulo}"></div>`}${rodape}</div>`;
+  const rank = (titulo, icone, lista, valor, i, av) => `<div class="cartao rank" style="--i:${i + 6}"><h4><span class="mini ${av ? 'av' : ''}">${ic(icone)}</span>${titulo}</h4><ol>${lista.slice(0, 5).map((a, i) => `<li><em>${i + 1}</em>${a.nome}<b>${valor(a)}</b></li>`).join('')}</ol></div>`;
+  return secao('Análise Operacional', 'Gráficos e rankings de performance') + `<section class="duas">
+    ${cartao('agentes', 'Contatos por Agente', 288, () => tabela([['Agente', 'e'], ['Únicos', 'forte'], ['Duplicados', 'num'], ['Total', 'num']], porVolume.map(a => [a.nome, nf(a.unicos), nf(a.duplicados), nf(a.total)]), 'compacta'),
+      `<div class="leg-barras"><span><i style="background:linear-gradient(90deg, ${CORES[0]}, ${CORES[1]})"></i>Únicos</span><span><i style="background:hsl(0 85% 65%);opacity:.55"></i>Duplicados</span></div>`, 0)}
+    ${cartao('evolucao', 'Evolução de Atendimentos', 288, () => tabela([['Dia', 'e'], ['Atendimentos', 'forte']], porDia.map(d => [d[0], nf(d[1])]), 'compacta'), '', 1)}
+    ${cartao('motivos', 'Distribuição por Motivo de Finalização', 260, () => tabela([['Motivo', 'e'], ['Categoria', 'e'], ['Volume', 'forte'], ['%', 'num']], motivos.map(([m, v]) => [m, CATEGORIA[m], nf(v), pct(v, r.total) + '%']), 'compacta'),
+      `<div class="leg-pizza">${motivos.map(([m, v]) => `<span><i style="background:${COR_MOTIVO[m]}"></i>${m}<b>${nf(v)}</b></span>`).join('')}</div>`, 2)}
+    ${cartao('matriz', 'Matriz de Desempenho TMA x Volume', 320, () => tabela([['Agente', 'e'], ['TMA', 'num'], ['Volume', 'forte'], ['Quadrante', 'e']], porVolume.map(a => [a.nome, a.tma + 'min', nf(a.unicos), quadrante(a, 30, volMedio)[0]]), 'compacta'),
+      `<div class="leg-matriz">Metas: TMA ≤ <b>30min</b> | Volume ≥ <b>${volMedio}</b><div>${[['Alta Performance', CORES[0]], ['Produtivo (Lento)', CORES[1]], ['Eficiente (Baixo Vol.)', 'hsl(35 95% 55%)'], ['Atenção Crítica', CORES[4]]].map(([n, cor]) => `<span><i style="background:${cor}"></i>${n}</span>`).join('')}</div></div>`, 3)}
+  </section>
+  <h3 class="sub-t" id="rankings">${ic('medalha')}Rankings de Performance</h3>
+  <section class="quatro">
+    ${rank('Maior Volume', 'medalha', [...validos].sort((a, b) => b.unicos - a.unicos), a => nf(a.unicos), 0)}
+    ${rank('Melhor TMA', 'relogio', [...validos].sort((a, b) => a.tma - b.tma), a => a.tma + 'min', 1)}
+    ${rank('Melhor NPS', 'estrela', validos.filter(a => a.nps !== null).sort((a, b) => b.nps - a.nps), a => dec(a.nps), 2)}
+    ${rank('Maior Rechamadas', 'girar', [...validos].sort((a, b) => b.rech - a.rech), a => a.rech + '%', 3, true)}
+  </section>`;
+}
+
+const COLUNAS = [['nome', 'Agente'], ['unicos', 'Contatos<br>Únicos'], ['total', 'Total<br>Registros'], ['duplicados', 'Duplicados'], ['rech', 'Rechamadas'], ['tma', 'Tempo Médio<br>Atend.'], ['tme', 'Tempo Médio<br>Espera'], ['tmr', 'Tempo Médio<br>Resol.'], ['nps', 'NPS<br>Médio'], ['avaliacoes', 'Avaliações'], ['pendentes', 'Pendentes'], ['taxaAval', 'Taxa<br>Avaliação']];
+function linhasPerformance(ag) {
+  const tmaMedio = media(ag.map(a => a.tma)), tmrMedio = media(ag.map(a => a.tmr)), sinal = ordem.dir === 'asc' ? 1 : -1;
+  const lista = ag.filter(a => a.nome.toLowerCase().includes(busca.toLowerCase())).sort((a, b) => ordem.campo === 'nome' ? sinal * a.nome.localeCompare(b.nome) : sinal * ((a[ordem.campo] ?? -1) - (b[ordem.campo] ?? -1)));
+  if (!lista.length) return `<tr><td colspan="${COLUNAS.length}" style="text-align:center;padding:32px" class="cinza">Nenhum agente encontrado para os filtros atuais.</td></tr>`;
+  const tag = (txt, cls) => `<span class="tag ${cls}">${txt}</span>`;
+  return lista.map(a => `<tr>
+    <td><div class="agente-c"><i>${ic('pessoas')}</i>${a.nome}</div></td><td style="font-weight:600">${nf(a.unicos)}</td><td class="cinza">${nf(a.total)}</td>
+    <td>${tag(a.duplicados, a.duplicados > a.total * .2 ? 'cr' : a.duplicados > a.total * .12 ? 'av' : '')}</td>
+    <td>${tag(a.rech + '%', a.rech > 25 ? 'cr' : a.rech > 15 ? 'av' : a.rech < 10 ? 'ok' : '')}</td>
+    <td>${tag(a.tma + 'min', a.tma < tmaMedio * .7 ? 'ok' : a.tma > tmaMedio * 1.3 ? 'av' : '')}</td>
+    <td>${tag(a.tme + 'min', a.tme >= 60 ? 'cr' : a.tme >= 30 ? 'av' : a.tme <= 10 ? 'ok' : '')}</td>
+    <td>${tag(a.tmr + 'h', a.tmr > tmrMedio * 1.8 ? 'cr' : a.tmr > tmrMedio * 1.3 ? 'av' : a.tmr < tmrMedio * .7 ? 'ok' : '')}</td>
+    <td>${a.nps === null ? '<span class="cinza">n/d</span>' : tag(dec(a.nps), a.nps >= 4.5 ? 'ok' : a.nps >= 4 ? 'av' : 'cr')}</td>
+    <td>${nf(a.avaliacoes)}</td><td class="${a.pendentes > a.avaliacoes ? 'cinza' : ''}">${nf(a.pendentes)}</td>
+    <td>${tag(a.taxaAval + '%', a.taxaAval >= 50 ? 'ok' : a.taxaAval < 20 ? 'av' : '')}</td></tr>`).join('');
+}
+function telaPerformance({ ag }) {
+  return secao('Performance de Agentes', 'Métricas individuais com ordenação dinâmica') + `
+    <div class="busca">${ic('busca')}<input id="busca" type="search" placeholder="Buscar agente..." value="${busca.replace(/"/g, '&quot;')}" aria-label="Buscar agente"></div>
+    <div class="cartao tabela-perf"><div class="rolagem"><table><thead><tr>${COLUNAS.map(([k, rot]) => `<th><button data-ordenar="${k}" ${ordem.campo === k ? `data-dir="${ordem.dir}"` : ''}><span>${rot}</span>${ic(ordem.campo === k ? (ordem.dir === 'asc' ? 'cima' : 'baixo') : 'ordenar', 'g3')}</button></th>`).join('')}</tr></thead>
+      <tbody id="corpo-perf">${linhasPerformance(ag)}</tbody></table></div></div>
+    <div class="legenda"><span><i class="ok"></i>Excelente Performance</span><span><i class="av"></i>Atenção / Alerta</span><span><i class="cr"></i>Crítico / Imediato</span></div>`;
+}
+
+function telaInsights({ tk, r, ag }) {
+  const cab = secao('Insights &amp; Ações Recomendadas', 'Análise automatizada baseada em dados, com foco em melhorias imediatas');
+  if (!tk.length) return cab + '<div class="cartao"><div class="vazio" style="padding:48px 0">Nenhum insight crítico identificado para o período selecionado. Ajuste os filtros para uma análise mais específica.</div></div>';
+  const fortes = [], gargalos = [], riscos = [], cartoes = [];
+  if (r.nps >= 4.4) fortes.push(`Satisfação alta, nota média ${dec(r.nps)} de 5`);
+  if (r.tme <= 10) fortes.push(`Espera média de ${tempo(r.tme)}, dentro do combinado`); else gargalos.push(`Espera média de ${tempo(r.tme)}, acima do ideal`);
+  if (r.taxaRech < 15) fortes.push(`Rechamadas sob controle, ${r.taxaRech}% dos registros`); else gargalos.push(`${r.taxaRech}% dos registros são rechamadas`);
+  if (r.taxaAval < 45) gargalos.push(`Só ${r.taxaAval}% dos atendimentos receberam nota`);
+  const lento = [...ag].sort((a, b) => b.tme - a.tme)[0], topo = [...ag].sort((a, b) => b.total - a.total)[0], retrab = [...ag].sort((a, b) => b.rech - a.rech)[0];
+  const melhor = ag.filter(a => a.avaliacoes >= 10).sort((a, b) => b.nps - a.nps)[0], motivo = contar(tk, t => t.motivo)[0], pico = contar(tk, t => SEMANA[t.dia % 7])[0];
+  if (lento.tme >= 25) riscos.push(`Fila de ${lento.nome} com espera média de ${lento.tme}min`);
+  if (r.outliers > r.total * .04) riscos.push(`${nf(r.outliers)} atendimentos passaram do limite estatístico de duração`);
+  if (retrab.rech > 20) cartoes.push(['c-cr', 'xis', 'Retrabalho acima do limite', `${retrab.nome} tem ${retrab.rech}% de rechamadas, sinal de atendimento encerrado sem solução.`, `${nf(retrab.duplicados)} duplicados`, 'Auditar uma amostra dos casos reabertos e revisar o roteiro de encerramento.']);
+  if (lento.tme >= 25) cartoes.push(['c-av', 'triangulo', 'Tempo de espera elevado', `Clientes de ${lento.nome} esperam em média ${lento.tme}min até o primeiro atendimento.`, `TME ${lento.tme}min`, 'Rever a escala do turno e limitar atendimentos simultâneos.']);
+  if (ag.length > 1 && pct(topo.total, r.total) >= 17) cartoes.push(['c-av', 'triangulo', 'Carga concentrada', `${topo.nome} responde por ${pct(topo.total, r.total)}% dos atendimentos do período.`, `${nf(topo.total)} registros`, 'Redistribuir a fila nos horários de pico e revisar a regra de atribuição.']);
+  if (melhor && melhor.nps >= 4.5) cartoes.push(['', 'check', 'Referência de atendimento', `${melhor.nome} mantém nota ${dec(melhor.nps)} com ${melhor.taxaAval}% de taxa de avaliação.`, `${nf(melhor.avaliacoes)} avaliações`, 'Usar os atendimentos como exemplo nas reciclagens do time.']);
+  cartoes.push(['', 'info', 'Motivo predominante de contato', `"${motivo[0]}" aparece em ${pct(motivo[1], r.total)}% das finalizações.`, `${nf(motivo[1])} atendimentos`, 'Criar resposta pronta e artigo de ajuda para reduzir esse volume.']);
+  cartoes.push(['', 'info', 'Dia de maior movimento', `${pico[0]} concentra ${nf(pico[1])} atendimentos no período.`, `${pct(pico[1], r.total)}% do volume`, 'Reforçar a escala nesse dia e deixar as reuniões para os dias mais leves.']);
+  const col = (cls, icone, titulo, itens, vazio) => `<div class="coluna ${cls}"><h4><span class="mini">${ic(icone)}</span>${titulo}</h4>${itens.length ? `<ul>${itens.map(i => `<li>${i}</li>`).join('')}</ul>` : `<p>${vazio}</p>`}</div>`;
+  const az = (id, v, f, rot, cls) => `<div class="azulejo">${num('i-' + id, v, f, cls)}<span>${rot}</span></div>`;
+  return cab + `
+    <section class="cartao resumo"><h3 class="tit-bloco"><span class="cx">${ic('tendencia', 'g5')}</span>Resumo Executivo</h3>
+      <div class="cinco">${az('total', r.total, 'int', 'Atendimentos', 'grad-txt')}${az('nps', r.nps, 'dec', 'NPS Médio')}${az('tma', r.tmaNormal, 'tempo', 'TMA Operacional')}${az('rech', r.taxaRech, 'pct', 'Rechamadas')}${az('aval', r.taxaAval, 'pct', 'Taxa Aval.')}</div>
+      <div class="tres">${col('', 'check', 'Pontos Fortes', fortes, 'Nenhum destaque identificado')}${col('c-av', 'triangulo', 'Gargalos', gargalos, 'Operação estável')}${col('c-cr', 'xis', 'Riscos', riscos, 'Nenhum risco crítico')}</div></section>
+    <h3 class="tit-bloco" id="lista" style="margin-top:32px"><span class="cx suave">${ic('lampada', 'g5')}</span>Insights Automáticos</h3>
+    <section class="itens">${cartoes.map(([cls, icone, titulo, desc, metrica, acao], i) => `<article class="item ${cls}" style="--i:${i * 2}"><span class="cx">${ic(icone, 'g5')}</span><div><h4>${titulo}<span>${metrica}</span></h4><p>${desc}</p>
+      <div class="acao-rec"><span class="mini">${ic('raio')}</span><div><small>Ação Recomendada</small><span>${acao}</span></div></div></div></article>`).join('')}</section>`;
+}
+
+function planoDeAcao(tk, r, ag) {
+  const plano = [], motivo = contar(tk, t => t.motivo)[0], lento = [...ag].sort((a, b) => b.tme - a.tme)[0];
+  if (r.detratores) plano.push(['Qualidade', r.detratores > r.avaliados * .15 ? 'CRÍTICO' : 'ATENÇÃO', `${nf(r.detratores)} avaliações abaixo de 4 no período, ${pct(r.detratores, r.avaliados)}% das notas recebidas.`, 'Ouvir os atendimentos com nota baixa e dar retorno individual a cada agente.', 'Reduzir detratores em 20%']);
+  if (r.taxaRech > 12) plano.push(['Operacional', r.taxaRech > 20 ? 'CRÍTICO' : 'ATENÇÃO', `Taxa de rechamadas em ${r.taxaRech}%, ${nf(r.rechamadas)} contatos voltaram.`, 'Confirmar a solução com o cliente antes de encerrar o atendimento.', 'Ficar abaixo de 12%']);
+  if (motivo) plano.push(['Processos/Produto', 'OPORTUNIDADE', `"${motivo[0]}" soma ${pct(motivo[1], r.total)}% das finalizações.`, 'Publicar artigo de ajuda e resposta pronta para esse motivo.', 'Cortar 10% do volume desse motivo']);
+  if (r.taxaAval < 45) plano.push(['Satisfação', 'ALERTA', `Só ${r.taxaAval}% dos atendimentos foram avaliados, ${nf(r.pendentes)} seguem sem nota.`, 'Pedir a avaliação ao encerrar e reforçar no fim do turno.', 'Chegar a 50% de avaliação']);
+  if (lento && lento.tme >= 25) plano.push(['Gestão de Equipe', 'ALERTA', `${lento.nome} com espera média de ${lento.tme}min.`, 'Rever escala e acompanhar a fila desse agente por uma semana.', 'TME individual abaixo de 15min']);
+  return plano;
+}
+const STATUS = { 'CRÍTICO': ['c-cr', '0 80% 56%'], 'ATENÇÃO': ['c-av', '28 95% 56%'], 'ALERTA': ['c-av', '45 95% 55%'], 'OPORTUNIDADE': ['', '212 90% 58%'] };
+function telaAvancada({ tk, r, ag }) {
+  const cab = secao('Análise Avançada', 'Análise estratégica aprofundada: plano de ação, casos fora da curva e motivos de contato', `<button class="btn contorno" data-exportar>${ic('baixar')}Exportar JSON</button>`);
+  if (!tk.length) return cab + '<div class="cartao"><div class="vazio" style="padding:48px 0">Sem dados para os filtros selecionados.</div></div>';
+  const plano = planoDeAcao(tk, r, ag), detr = tk.filter(t => t.nps !== null && t.nps < 4), notas = {}, LONGO = 300;
+  const fora = tk.filter(t => t.duracao > r.limite).sort((a, b) => b.duracao - a.duracao), longos = tk.filter(t => t.duracao > LONGO);
+  tk.forEach(t => { if (t.nps !== null) (notas[t.motivo] || (notas[t.motivo] = [])).push(t.nps); });
+  const correl = Object.entries(notas).filter(([, v]) => v.length >= 5).map(([m, v]) => [m, v.length, media(v)]).sort((a, b) => b[2] - a[2]), cats = contar(tk, t => CATEGORIA[t.motivo]), motivos = contar(tk, t => t.motivo);
+  const leads = {}; tk.forEach(t => (leads[t.lead] || (leads[t.lead] = [])).push(t));
+  const risco = Object.entries(leads).filter(([, g]) => g.length >= 3 && media(g.map(t => t.duracao)) > r.limite).map(([id, g]) => [id, g[g.length - 1].agente, media(g.map(t => t.duracao)), g.length]).sort((a, b) => b[2] - a[2]).slice(0, 8);
+  let n = 0;
+  const bloco = (id, icone, titulo, selo, cls, corpo) => `<section class="sanfona ${fechadas[id] ? 'fechada' : ''}" id="${id}" style="--i:${n++ * 1.6}"><button data-bloco="${id}" aria-expanded="${!fechadas[id]}"><span class="cx">${ic(icone, 'g5')}</span>${titulo}<span class="selo ${cls}">${selo}</span><svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true">${IC.cima}</svg></button><div class="corpo"><div><div>${corpo}</div></div></div></section>`;
+  const az = (v, rot, nota, cls = '') => `<div class="azulejo ${cls}"><b>${v}</b><span>${rot}</span>${nota ? `<small>${nota}</small>` : ''}</div>`;
+  return cab + `<div class="sanfonas">
+    ${bloco('plano', 'alvo', 'Plano de Ação Semanal', `${plano.length} ações`, plano.some(x => x[1] === 'CRÍTICO') ? 'c-cr' : 'c-av', plano.length ? `<div class="itens">${plano.map(([area, status, metricas, acao, meta]) => `<article class="plano ${STATUS[status][0]}"><i style="--b:${STATUS[status][1]}"></i><div><h4>${area}<span>${status}</span></h4><p>${metricas}</p>
+        <div class="acao-rec">${ic('raio')}<div><small>Ação</small><span>${acao}</span></div></div><div class="meta">${ic('alvo', 'g3')}<b>Meta:</b> ${meta}</div></div></article>`).join('')}</div>` : '<div class="vazio" style="padding:24px 0">Nenhuma ação crítica identificada automaticamente. Todos os indicadores estão dentro dos parâmetros.</div>')}
+    ${bloco('detratores', 'escudo-alerta', 'Análise de Detratores (NPS &lt; 4)', detr.length ? `${detr.length} detratores` : 'Nenhum', detr.length ? 'c-cr' : '', detr.length ? `<div class="faixa-cr">${ic('queda')}<div><b>${detr.length}</b><span>avaliações baixas identificadas</span></div></div>
+        ${tabela([['Motivo de Finalização', 'e'], ['Ocorrências', 'forte']], contar(detr, t => t.motivo).slice(0, 5).map((m, i) => ({ t: i ? '' : 't-cr', c: [m[0], nf(m[1])] })))}` : '<div class="vazio">Nenhum detrator no período.</div>')}
+    ${bloco('outliers', 'cronometro', 'Outliers de TMA', r.outliers ? `${nf(r.outliers)} outliers` : 'Normal', r.outliers > 10 ? 'c-av' : '', `<div class="tres">${az(curto(r.limite), 'Limite IQR', '(Limite Estatístico)')}${az(nf(r.outliers), 'Outliers detectados')}${az(r.outliers ? curto(r.tmaCritico) : 'n/d', 'Média de TMA')}</div>
+        <h4 class="sub4">${ic('pessoas', 'verde')}Estatísticas de Duração por Agente</h4>
+        ${tabela([['Agente', 'e'], ['Atend.', 'cinza'], ['Duração Média', 'num'], ['Máx.', 'num'], ['Desvio', 'num']], [...ag].sort((a, b) => b.total - a.total).map(a => [a.nome, nf(a.total), curto(a.geral), curto(a.maximo), dec(a.desvio)]))}
+        ${fora.length ? `<h4 class="sub4">${ic('relogio', 'amarelo')}Top 5 Atendimentos Mais Longos</h4>${tabela([['Agente', 'e'], ['Duração', 'forte'], ['Finalização', 'e'], ['Lead', 'e']], fora.slice(0, 5).map((t, i) => ({ t: i ? '' : 't-av', c: [t.agente, `<span class="amarelo">${curto(t.duracao)}</span>`, t.motivo, `<span class="mono cinza">${t.lead}</span>`] })))}` : ''}
+        <p class="nota">Limite calculado por intervalo interquartil (Q3 + 1,5 × IQR). Acima dele o atendimento sai do TMA Operacional e entra no TMA Crítico.</p>`)}
+    ${bloco('correlacao', 'comparar', 'Correlação NPS × Tipo de Problema', `${correl.length} tipos`, '', correl.length ? tabela([['Finalização', 'e'], ['Avaliações', 'cinza'], ['NPS Médio', 'forte']], correl.map(([m, q, v], i) => ({ t: !i ? 't-ok' : i === correl.length - 1 ? 't-cr' : '', c: [(!i ? ic('trofeu', 'amarelo') : i === correl.length - 1 ? ic('triangulo', 'amarelo') : '') + m, nf(q), `<span class="${v >= 4.5 ? 'verde' : v < 4 ? 'vermelho' : ''}">${dec(v, 2)}</span>`] }))) : '<div class="vazio">Dados insuficientes para correlação (mínimo de 5 avaliações por tipo).</div>')}
+    ${bloco('casos', 'triangulo', 'Casos com Duração &gt; 5h', longos.length ? `${longos.length} casos` : 'Nenhum', longos.length ? 'c-av' : '', longos.length ? `<div class="tres">${az(nf(longos.length), 'Total de Casos', '', 'av')}${az(curto(media(longos.map(t => t.duracao))), 'Duração Média', '', 'av')}${az(`<span style="all:unset" class="amarelo">${pct(soma(longos.map(t => t.duracao)), soma(tk.map(t => t.duracao)))}%</span>`, 'Impacto no Tempo Total', '', 'av')}</div>
+        <div class="duas" style="gap:24px"><div><h4 class="sub4">Distribuição por Problema</h4>${tabela([['Finalização', 'e'], ['Quantidade', 'forte']], contar(longos, t => t.motivo).map(m => [m[0], m[1]]))}</div><div><h4 class="sub4">Distribuição por Agente</h4>${tabela([['Agente', 'e'], ['Quantidade', 'forte']], contar(longos, t => t.agente).map(m => [m[0], m[1]]))}</div></div>` : '<div class="vazio">Nenhum atendimento com duração superior a 5h.</div>')}
+    ${bloco('categorias', 'barras', 'Categorização de Motivos', `${motivos.length} motivos únicos`, '', `${cats.map(([k, v]) => `<div class="cat"><div>${k}<span>${nf(v)} (${pct(v, r.total)}%)</span></div><div class="barra"><i style="width:${v / cats[0][1] * 100}%"></i></div></div>`).join('')}
+        <h4 class="sub4">${ic('barras', 'verde')}Principais Motivos de Contato</h4>${tabela([['#', 'cinza'], ['Motivo', 'e'], ['Volume', 'forte'], ['%', 'num']], motivos.map(([m, v], i) => ({ t: i ? '' : 't-ok', c: [`${i + 1}º`, m, nf(v), pct(v, r.total) + '%'] })))}`)}
+    ${bloco('riscos', 'escudo-alerta', 'Leads com Risco (Duração + Rechamadas)', risco.length ? `${risco.length} leads` : 'Nenhum', risco.length ? 'c-cr' : '', risco.length ? `<div class="faixa-cr">${ic('triangulo')}<div><b>${risco.length}</b><span>contatos com alta recorrência e atendimento demorado</span></div></div>
+        ${tabela([['Lead / Instância', 'e'], ['Último Agente', 'e'], ['Duração Média', 'forte'], ['Rechamadas', 'forte']], risco.map(([id, a, d, q], i) => ({ t: i ? '' : 't-cr', c: [`<span class="mono">${id}</span>`, a, curto(d), `<span class="vermelho">${q}</span>`] })))}<p class="nota">Critério: 3 ou mais contatos e duração média acima do limite estatístico.</p>` : '<div class="vazio">Nenhum contato com padrão de risco (alta recorrência e atendimento demorado).</div>')}
+  </div>`;
+}
+
+const EQUIPE = AGENTES.map((a, i) => ({ nome: a.nome, cargo: a.nivel, manuais: [6, 4, 5, 3, 7, 2, 4, 5][i], pend: [0, 1, 0, 0, 2, 0, 0, 1][i], desde: ['03 de mar', '11 de mar', '18 de mar', '02 de abr', '09 de abr', '27 de abr', '14 de mai', '08 de jun'][i], pdi: [[4, 3], [3, 1], [4, 2], [3, 2], [5, 1], [2, 1], [3, 3], [4, 1]][i] }))
+  .concat([{ nome: 'Igor V.', cargo: 'Customer Success', manuais: 3, pend: 0, desde: '20 de abr', outra: true }, { nome: 'Júlia C.', cargo: 'Treinamento', manuais: 2, pend: 1, desde: '05 de jun', outra: true }]);
+const selo = (x) => `<span class="cargo ${x.outra ? 'ot' : x.cargo === 'N2' ? 'n2' : ''}">${x.cargo}</span>`;
+function telaFeedback() {
+  if (colab) return telaColaborador(EQUIPE.find(x => x.nome === colab));
+  const cartao = (x, i) => `<button class="colab ${x.outra ? 'outra' : ''}" data-colab="${x.nome}" style="--i:${i}"><div class="quem"><span class="letra">${x.nome[0]}</span><div><h3>${x.nome}</h3>${selo(x)}</div></div>
+    <div class="li"><span>${ic('prancheta', 'verde')}${x.manuais} manuais</span>${x.pend ? `<span class="amarelo">${ic('relogio')}${x.pend} pendente${x.pend > 1 ? 's' : ''}</span>` : ''}</div><div class="pe"><span>${ic('calendario')}${x.desde}</span>${ic('direita')}</div></button>`;
+  return `<div class="cab-fb"><div><span class="cx">${ic('pessoas', 'g5')}</span><div><h2>Análise de Feedback</h2><p>Acompanhamento de desempenho dos colaboradores</p></div></div><button class="btn grad" data-fora="Cadastro de colaborador desativado na demonstração.">${ic('mais-pessoa')}Adicionar Colaborador</button></div>
+    <div class="divisor">Equipe de Suporte</div><section class="tres">${EQUIPE.filter(x => !x.outra).map(cartao).join('')}</section><div class="divisor outras">Outras Funções</div><section class="tres">${EQUIPE.filter(x => x.outra).map(cartao).join('')}</section>`;
+}
+function telaColaborador(x) {
+  const todos = resumir(TICKETS), meus = TICKETS.filter(t => t.agente === x.nome), a = porAgente(TICKETS, todos.limite).find(k => k.nome === x.nome), diag = [];
+  const abas = `<div class="abas-fb" role="tablist">${[['Resumo &amp; Insights', 'lampada'], ['Ficha', 'prancheta'], ['PDI', 'alvo'], ['Feedback Manual', 'check']].map(([t, i], k) => `<button role="tab" aria-selected="${!k}" ${k ? 'data-fora="Esta parte fica fora da demonstração."' : ''}>${ic(i)}${t}</button>`).join('')}</div>`;
+  const cab = `<div style="margin:32px 0 24px"><button class="btn leve" data-voltar>${ic('voltar')}Voltar</button></div><div class="caixa" style="border-color:hsl(var(--marca) / .25);box-shadow:0 0 30px hsl(160 84% 50% / .2)"><div class="ficha"><span class="letra">${x.nome[0]}</span><div><h2>${x.nome}</h2><div>${selo(x)}<span>Desde ${x.desde} de 2026</span></div></div></div></div>`;
+  if (!a) return cab + abas + '<div class="caixa"><div class="vazio" style="padding:32px 0">Colaborador de outra função: acompanhamento por feedback manual e PDI, sem dados de atendimento.</div></div>';
+  if (a.nps >= 4.6) diag.push(['', 'check', 'Atendimento de referência', `Nota média ${dec(a.nps)}, acima da média do time (${dec(todos.nps)}).`]); else if (a.nps < 4.2) diag.push(['c-cr', 'triangulo', 'Satisfação em queda', `Nota média ${dec(a.nps)}, abaixo da média do time (${dec(todos.nps)}).`]); else diag.push(['c-av', 'queda', 'Nota no limite', `Nota média ${dec(a.nps)}. O time fecha em ${dec(todos.nps)}.`]);
+  diag.push(a.tma <= 30 ? ['', 'check', 'Ritmo dentro da meta', `TMA de ${a.tma}min para uma meta de 30min.`] : ['c-av', 'queda', 'Atendimento longo', `TMA de ${a.tma}min para uma meta de 30min.`]);
+  diag.push(a.rech > 20 ? ['c-cr', 'triangulo', 'Muitas rechamadas', `${a.rech}% dos contatos voltaram. Rever o encerramento.`] : ['', 'check', 'Resolve no primeiro contato', `Só ${a.rech}% dos contatos voltaram.`]);
+  diag.push(a.taxaAval < 35 ? ['c-av', 'queda', 'Pouca avaliação', `${a.taxaAval}% dos clientes deram nota. Pedir ao encerrar.`] : ['', 'check', 'Clientes avaliam', `${a.taxaAval}% dos clientes deram nota.`]);
+  const [tot, ok] = x.pdi, acoes = ['Revisar roteiro de encerramento', 'Acompanhar dois atendimentos do N2', 'Curso de comunicação escrita'], q = (icone, v, r) => `<div class="azulejo">${ic(icone)}<b>${v}</b><span>${r}</span></div>`;
+  return cab + abas + `<div class="caixa"><h3>${ic('lampada', 'g5 amarelo')}Diagnóstico de Performance Operacional</h3><div class="duas" style="gap:12px">${diag.map(([k, i, t, d]) => `<div class="diag ${k}">${ic(i)}<div><b>${t}</b><span>${d}</span></div></div>`).join('')}</div></div>
+    <div class="caixa"><h3>${ic('fones', 'g5 verde')}Dados do Painel Vinculados</h3><div class="quatro">${q('relogio', a.tma + 'min', 'TMA')}${q('fones', nf(a.unicos), 'Contatos Únicos')}${q('girar', a.rech + '%', 'Rechamadas')}${q('estrela', dec(a.nps), 'NPS Médio')}</div>
+      <h4 class="sub4">${ic('barras', 'verde')}Top 4 Motivos de Finalização</h4><div class="duas" style="gap:12px">${contar(meus, t => t.motivo).slice(0, 4).map(([m, v]) => `<div class="azulejo" style="text-align:left;padding:12px;font-size:14px">${m}<span style="text-transform:none;font-size:12px;letter-spacing:0">${nf(v)} atendimentos, ${pct(v, meus.length)}%</span></div>`).join('')}</div></div>
+    <div class="caixa"><h3>${ic('escudo', 'g5 verde')}Plano de Desenvolvimento (PDI)</h3><div class="cat"><div>${ok} de ${tot} ações concluídas<span>${pct(ok, tot)}%</span></div><div class="barra"><i style="width:${pct(ok, tot)}%"></i></div></div><div class="itens" style="gap:8px;margin-top:16px">${acoes.slice(0, Math.min(3, tot)).map((t, i) => `<div class="azulejo" style="display:flex;gap:12px;align-items:center;padding:10px 12px;font-size:14px;text-align:left">${ic('check', i < ok ? 'verde' : 'cinza')}${t}</div>`).join('')}</div></div>`;
+}
+
+/* ---------- Montagem ---------- */
+const OPCOES = {
+  agente: () => [['', 'Todos os Agentes'], ...AGENTES.map(a => [a.nome, a.nome])], depto: () => [['', 'Todos Departamentos'], ...DEPTOS.map(d => [d[0], d[0]])],
+  motivo: () => [['', 'Todas Finalizações'], ...MOTIVOS.map(m => m[0]).sort((a, b) => a.localeCompare(b)).map(m => [m, m])], aval: () => [['todos', 'Todos'], ['avaliado', 'Avaliados'], ['nao', 'Não Avaliados']],
+};
+const NOME_FILTRO = { agente: 'Agente', depto: 'Departamento', motivo: 'Finalização', aval: 'Avaliação' };
+function desenharTopo({ tk, ag }) {
+  const admin = papel === 'admin';
+  $('#topo').innerHTML = `<div class="marca"><div class="marca-ic">${ic('planilha')}</div><div><h1>Dashboard Suporte <span class="live">${ic('pulso', 'g3')}Live</span></h1>
+      <p class="sub">Análise operacional e insights gerenciais ${sincronizando ? `<span class="nuvem sinc">${ic('girar', 'g3 gira')}Sincronizando...</span>` : `<span class="nuvem" title="Dados sincronizados com a nuvem">${ic('nuvem', 'g3')}Nuvem</span>`}</p></div></div>
+    <div class="direita">${admin ? `<button class="btn contorno" data-importar title="Importar Dados">${ic('subir')}<span class="txt">Importar Dados</span></button><button class="btn contorno" data-validacao title="Dados validados"><span class="verde" style="display:contents">${ic('check', 'verde')}</span><span class="txt">Dados validados</span></button>` : ''}
+      <div class="contadores"><div>${num('topo-total', tk.length, 'int', 'grad-txt')}<span>atendimentos</span></div><i></i><div>${num('topo-ag', ag.length, 'int')}<span>agentes</span></div></div>
+      <div class="usuario"><button class="papel ${admin ? '' : 'agente'}" data-papel title="Ver o painel como ${admin ? 'Agente' : 'Admin'}">${ic(admin ? 'coroa' : 'escudo', 'g3')}${admin ? 'Admin' : 'Agente'}</button>
+        ${admin ? `<button class="btn icone" title="Configurações" aria-label="Configurações" data-fora="Gestão de usuários e papéis fica fora da demonstração.">${ic('ajustes')}</button>` : ''}<button class="btn icone" title="Sair" aria-label="Sair" data-fora="Login desativado na demonstração.">${ic('sair')}</button></div></div>`;
+}
+function barraFiltros() {
+  const ativo = Object.keys(FILTRO_VAZIO).some(k => filtros[k] !== FILTRO_VAZIO[k]), campo = (k) => `<div class="campo"><button class="gatilho" data-lista="${k}" aria-haspopup="listbox" aria-expanded="false" aria-label="${NOME_FILTRO[k]}"><span>${OPCOES[k]().find(o => o[0] === filtros[k])[1]}</span>${ic('baixo', 'seta')}</button></div>`;
+  return `<section class="filtros"><header>${ic('filtro', 'verde')}Filtros Globais${ativo ? `<button class="btn leve" data-limpar>${ic('fechar', 'g3')}Limpar</button>` : ''}</header><div class="campos">${campo('agente')}
+    <div class="campo"><button class="gatilho" data-lista="periodo" aria-haspopup="dialog" aria-expanded="false" aria-label="Período">${ic('calendario', 'g3')}<span>${filtros.periodo ? filtros.periodo.map(rotDia).join(' - ') : 'Período'}</span></button></div>${campo('depto')}${campo('motivo')}${campo('aval')}</div></section>`;
+}
+const TELAS = { executiva: telaExecutiva, operacional: telaOperacional, performance: telaPerformance, insights: telaInsights, avancada: telaAvancada, feedback: telaFeedback };
+function desenhar(entrando) {
+  const permitidas = ABAS.filter(a => papel === 'admin' || !a[3]);
+  if (!permitidas.some(a => a[0] === aba)) aba = 'executiva';
+  const tk = filtrados(), r = resumir(tk), ag = porAgente(tk, r.limite); atual = { tk, r, ag };
+  $('#dica').classList.remove('on'); desenharTopo(atual);
+  const casa = $('#conteudo'); casa.classList.toggle('entra', !!entrando && !PARADO);
+  casa.innerHTML = `<nav class="abas" role="tablist">${permitidas.map(([id, rot, icone, , rotCurto]) => `<button role="tab" data-aba="${id}" aria-selected="${id === aba}">${ic(icone)}<span class="longo">${rot}</span><span class="curto">${rotCurto}</span></button>`).join('')}</nav>` + (aba === 'feedback' ? '' : barraFiltros()) + TELAS[aba](atual);
+  if (entrando) Object.keys(memoria).filter(k => k.startsWith('g:')).forEach(k => delete memoria[k]);
+  contarNumeros(); pintarGraficos();
+  const trilho = $('.abas'), viva = $('.abas [aria-selected="true"]'); // no celular a aba ativa fica à vista
+  if (trilho.scrollWidth > trilho.clientWidth) trilho.scrollLeft = viva.offsetLeft - trilho.offsetLeft - (trilho.clientWidth - viva.offsetWidth) / 2;
+}
+function irPara(nova, ancora) {
+  const trocou = nova !== aba; aba = nova; if (trocou) colab = null; desenhar(true);
+  const alvo = ancora && (document.getElementById(ancora) || document.getElementById('g-' + ancora));
+  const casa = $('#conteudo'); casa.style.marginTop = '';
+  let y = alvo ? -$('.topo').offsetHeight - 24 : 0; for (let e = alvo; e; e = e.offsetParent) y += e.offsetTop; // offsetTop ignora a animação de entrada
+  y = Math.max(0, y);
+  if (CAPTURA) { if (y) { casa.style.marginTop = -y + 'px'; RAIZ.style.overflow = 'hidden'; } return; } // na foto o conteúdo sobe, sem depender de rolagem
+  scrollTo(0, y);
+}
+function lerHash() { const [a, b] = location.hash.slice(1).split('/'); return ABAS.some(x => x[0] === a) ? [a, b === 'matriz' ? 'g-motivos' : b] : null; }
+
+/* ---------- Listas, calendário, diálogos ---------- */
+let mesVisto = 10, inicioSel = null;
+function fecharLista(devolver) { const l = $('.lista'); if (!l) return; const g = l.parentNode.querySelector('.gatilho'); g.setAttribute('aria-expanded', 'false'); l.remove(); if (devolver) g.focus({ preventScroll: true }); }
+function abrirLista(g, semFoco) {
+  const campo = g.dataset.lista, aberta = g.getAttribute('aria-expanded') === 'true'; fecharLista(); if (aberta) return;
+  g.setAttribute('aria-expanded', 'true');
+  if (campo === 'periodo') { inicioSel = null; mesVisto = 10; g.insertAdjacentHTML('afterend', '<div class="lista calendario" role="dialog" aria-label="Escolher período"></div>'); return desenharCalendario(); }
+  g.insertAdjacentHTML('afterend', `<div class="lista" role="listbox" aria-label="${NOME_FILTRO[campo]}">${OPCOES[campo]().map(([v, t]) => `<button role="option" tabindex="-1" data-campo="${campo}" data-valor="${v}" aria-selected="${v === filtros[campo]}">${v === filtros[campo] ? ic('feito') : ''}${t}</button>`).join('')}</div>`);
+  if (!semFoco) ($('.lista [aria-selected="true"]') || $('.lista button')).focus({ preventScroll: true });
+}
+function desenharCalendario() { // só novembro tem atendimentos na base fictícia
+  const NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], [a, b] = inicioSel !== null ? [inicioSel, inicioSel] : filtros.periodo || [-1, -1];
+  $('.calendario').innerHTML = [mesVisto, mesVisto + 1].map(m => { const total = new Date(2026, m + 1, 0).getDate(), pula = new Date(2026, m, 1).getDay();
+    return `<div class="mes"><h5>${NOMES[m]} 2026</h5><div class="dias">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => `<em>${d}</em>`).join('')}${'<i></i>'.repeat(pula)}${Array.from({ length: total }, (_, d) => m === 10 ? `<button data-dia="${d}" class="${d === a || d === b ? 'ponta' : d > a && d < b ? 'meio' : ''}">${d + 1}</button>` : `<button disabled>${d + 1}</button>`).join('')}</div></div>`; }).join('');
+}
+function escolherDia(d) {
+  if (inicioSel === null) { inicioSel = d; desenharCalendario(); $(`[data-dia="${d}"]`).focus({ preventScroll: true }); return; }
+  filtros.periodo = [Math.min(inicioSel, d), Math.max(inicioSel, d)]; if (filtros.periodo[0] === 0 && filtros.periodo[1] === DIAS - 1) filtros.periodo = null;
+  inicioSel = null; desenhar(); $('[data-lista="periodo"]').focus({ preventScroll: true });
+}
+let quemAbriu = null;
+function dialogo(html, largo, travado) {
+  fecharDialogo(true); if (!FILME && document.activeElement && document.activeElement !== document.body) quemAbriu = document.activeElement.dataset;
+  document.body.insertAdjacentHTML('beforeend', `<div class="veu" ${travado ? 'data-travado' : ''}><div class="dialogo ${largo ? 'largo' : ''}" role="dialog" aria-modal="true" tabindex="-1">${html}${travado ? '' : `<button class="fechar" data-fechar aria-label="Fechar">${ic('fechar')}</button>`}</div></div>`);
+  if (!FILME) $('.dialogo').focus();
+}
+function fecharDialogo(mudo) { const v = $('.veu'); if (!v) return; v.remove(); if (!mudo && quemAbriu) { const alvo = 'importar' in quemAbriu ? '[data-importar]' : 'validacao' in quemAbriu ? '[data-validacao]' : null; if (alvo && $(alvo)) $(alvo).focus({ preventScroll: true }); quemAbriu = null; } }
+function importar(ms, depois) { // a planilha não é lida de verdade: a barra corre e os indicadores são recontados do zero
+  dialogo(`<h2>${ic('carregando', 'g5 gira verde')}Processando arquivo...</h2><div class="progresso"><i></i></div><p class="centro" id="lido"></p><p class="centro">Aguarde enquanto processamos os dados...</p>`, false, true);
+  const barra = $('.dialogo .progresso i'), texto = $('#lido');
+  mover('importar', ms, k => { const q = Math.round(TICKETS.length * k); barra.style.width = k * 100 + '%'; texto.textContent = `${nf(q)} de ${nf(TICKETS.length)} registros (${Math.round(k * 100)}%)`; if (k === 1) setTimeout(depois, FILME || PARADO ? 60 : 250); });
+}
+function recontar(ms) { filtros = { ...FILTRO_VAZIO }; busca = ''; Object.keys(memoria).forEach(k => k.startsWith('n:') ? memoria[k] = 0 : delete memoria[k]); desenhar(); contarNumeros(ms); }
+function dialogoValidacao() {
+  const tudo = resumir(TICKETS), dur = TICKETS.map(t => t.duracao), esp = TICKETS.map(t => t.espera), n = TICKETS.length;
+  const q = (v, r, i) => `<div class="q">${i ? ic(i, 'g5') : ''}<b>${v}</b>${r}</div>`, bloco = (nome, v) => `<h5>Coluna: ${nome}</h5><div class="quatro">${q(relogio(soma(v)), 'Soma Total')}${q(relogio(media(v)), 'Média')}${q(relogio(Math.min(...v)), 'Mínimo')}${q(relogio(Math.max(...v)), 'Máximo')}</div>`;
+  const faixas = (v, lim) => lim.map(([r, a, b]) => { const c = v.filter(x => x >= a && x < b).length; return `<div class="fx-l"><span>${r}</span><div class="progresso"><i style="width:${c / n * 100}%"></i></div><span>${nf(c)} (${pct(c, n)}%)</span></div>`; }).join('');
+  dialogo(`<h2>${ic('banco', 'g5 verde')}Relatório de Validação de Dados</h2><p class="cinza" style="font-size:14px;line-height:20px;margin-top:6px">Resumo da integridade dos dados importados</p><div class="val">
+    <div class="quatro">${q(nf(n), 'Total de Registros', 'banco')}${q(AGENTES.length, 'Agentes', 'pessoas')}${q(DEPTOS.length, 'Departamentos', 'predio')}${q(dec(tudo.nps), 'NPS Médio', 'estrela')}</div>
+    <div class="cx-v" style="border-color:hsl(var(--marca) / .3)"><h3>${ic('cronometro', 'verde')}Análise de Tempos (HH:MM): Conferência</h3>${bloco('Duração', dur)}${bloco('Espera', esp)}<h5>Distribuição da Duração</h5>${faixas(dur, [['até 15min', 0, 16], ['16 a 30min', 16, 31], ['31 a 60min', 31, 61], ['1h a 4h', 61, 240], ['mais de 4h', 240, 1e9]])}</div>
+    <div class="cx-v"><h3>Preenchimento por Campo</h3>${[['Agente', n], ['Departamento', n], ['Finalização', n], ['Duração', n], ['Espera', n], ['Nota', tudo.avaliados]].map(([r, v]) => `<div class="fx-l"><span>${r}</span><div class="progresso"><i style="width:${v / n * 100}%"></i></div><span>${nf(v)} (${pct(v, n)}%)</span></div>`).join('')}</div>
+    <div class="ok-import" style="margin:0">${ic('check')}<div><b>Dados Validados com Sucesso</b>${nf(n)} de ${nf(n)} registros completos</div></div></div>`, true);
+}
+function avisar(texto) { if (CAPTURA || FILME) return; const el = $('#aviso-acao'); el.textContent = texto; el.classList.add('on'); clearTimeout(avisar.t); avisar.t = setTimeout(() => el.classList.remove('on'), 2600); }
+
+/* ---------- Interações ---------- */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!e.target.closest('.campo')) fecharLista();
+  if (e.target.classList.contains('veu') && !('travado' in e.target.dataset)) return fecharDialogo();
+  if (!b) return;
+  const d = b.dataset;
+  if (d.lista) return abrirLista(b);
+  if (d.campo) { filtros[d.campo] = d.valor; desenhar(); return $(`[data-lista="${d.campo}"]`).focus({ preventScroll: true }); }
+  if (d.dia) return escolherDia(Number(d.dia));
+  if (d.aba) { history.replaceState(null, '', '#' + d.aba); irPara(d.aba); return $(`[data-aba="${d.aba}"]`).focus({ preventScroll: true }); }
+  if (d.bloco) { const s = b.parentNode, f = s.classList.toggle('fechada'); fechadas[d.bloco] = f; return b.setAttribute('aria-expanded', String(!f)); }
+  if ('papel' in d) { papel = papel === 'admin' ? 'agente' : 'admin'; const antes = aba; desenhar(); if (aba !== antes) history.replaceState(null, '', '#' + aba); return; }
+  if (d.visao) { emTabela[d.visao] = !emTabela[d.visao]; delete memoria['g:' + d.visao]; desenhar(); return $(`[data-visao="${d.visao}"]`).focus({ preventScroll: true }); }
+  if (d.ordenar) { ordem = { campo: d.ordenar, dir: ordem.campo === d.ordenar && ordem.dir === 'desc' ? 'asc' : 'desc' }; desenhar(); return $(`[data-ordenar="${d.ordenar}"]`).focus({ preventScroll: true }); }
+  if ('limpar' in d) { filtros = { ...FILTRO_VAZIO }; return desenhar(); }
+  if (d.colab) { colab = d.colab; desenhar(true); return scrollTo(0, 0); }
+  if ('voltar' in d) { colab = null; return desenhar(true); }
+  if ('fechar' in d) return fecharDialogo();
+  if ('validacao' in d) return dialogoValidacao();
+  if (d.fora) return avisar(d.fora);
+  if ('importar' in d) return importar(1500, () => { sincronizando = true; recontar(900); setTimeout(() => { sincronizando = false; desenharTopo(atual); }, 1600);
+    dialogo(`<h2>${ic('feito', 'g5 verde')}Importação Concluída</h2><div class="ok-import">${ic('planilha')}<div><b>${nf(TICKETS.length)} registros</b>importados com sucesso</div></div><div class="dir"><button class="btn cheio" data-fechar>Fechar</button></div>`); });
+  if ('exportar' in d) {
+    const { tk, r, ag } = atual, blob = new Blob([JSON.stringify({ aviso: 'Dados fictícios de demonstração', filtros, metricasGerais: r, agentes: ag, planoAcao: planoDeAcao(tk, r, ag) }, null, 2)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'analise-avancada-demo.json' }); a.click(); URL.revokeObjectURL(a.href);
+    avisar('Arquivo JSON gerado com os dados fictícios desta tela.');
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if ($('.lista')) return fecharLista(true); const v = $('.veu'); if (v && !('travado' in v.dataset)) return fecharDialogo(); }
+  const l = $('.lista[role="listbox"]');
+  if (l && ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Tab'].includes(e.key)) {
+    if (e.key === 'Tab') return fecharLista(true);
+    e.preventDefault(); const o = $$('button', l), i = o.indexOf(document.activeElement); o[e.key === 'Home' ? 0 : e.key === 'End' ? o.length - 1 : Math.max(0, Math.min(o.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
+  }
+  if (e.key === 'Tab' && $('.dialogo')) { const f = $$('.dialogo button'); if (!f.length) return e.preventDefault(); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'busca') { busca = e.target.value; $('#corpo-perf').innerHTML = linhasPerformance(atual.ag); } });
+function mostrarDica(e) {
+  const dica = $('#dica'), alvo = e.target.closest ? e.target.closest('[data-dica]') : null;
+  if (!alvo || FILME) return dica.classList.remove('on');
+  if (dica.dataset.de !== alvo.dataset.dica) { dica.innerHTML = DICAS[alvo.dataset.dica] || ''; dica.dataset.de = alvo.dataset.dica; }
+  const w = dica.offsetWidth, h = dica.offsetHeight; dica.style.transform = `translate(${Math.max(8, e.clientX + 14 + w > innerWidth - 8 ? e.clientX - w - 14 : e.clientX + 14)}px, ${Math.max(8, Math.min(innerHeight - h - 8, e.clientY - h / 2))}px)`; dica.classList.add('on');
+}
+document.addEventListener('pointermove', mostrarDica); document.addEventListener('pointerdown', mostrarDica);
+addEventListener('hashchange', () => { const h = lerHash(); if (h) irPara(...h); });
+let larguraAntes = innerWidth; addEventListener('resize', () => { if (innerWidth === larguraAntes) return; larguraAntes = innerWidth; fecharLista(); pintarGraficos(); });
+
+/* ---------- Cena automática (?filme): 10 s, começa e termina na Visão Executiva sem filtro ---------- */
+function filme() {
+  const DUR = 10000, palco = $('#palco'), ida = (k) => k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+  document.body.insertAdjacentHTML('beforeend', '<div id="anel"></div><svg id="cursor" viewBox="0 0 28 28"><path d="M5 3l18 11.2-8.3 1.6-4 7.7z" fill="#fff" stroke="#0b0c10" stroke-width="1.6" stroke-linejoin="round"/></svg>');
+  const cursor = $('#cursor'), anel = $('#anel');
+  let cam = { s: 1, x: 0, y: 0 }, camDe = cam, camPara = cam, camT = [-1, 0], pos = null, de = null, para = null, movT = [-1, 0], clique = -1e4, fila = [];
+  const repouso = () => [innerWidth * .885, innerHeight * .74], CASA = { s: 1, x: 0, y: 0 };
+  const ponto = (sel, fx = .5, fy = .6) => () => { const r = $(sel).getBoundingClientRect(); return [(r.left + r.width * fx - cam.x) / cam.s, (r.top + r.height * fy - cam.y) / cam.s]; };
+  const mover_ = (t0, t1, alvo) => [t0, () => { de = pos.slice(); para = alvo(); movT = [t0, t1]; }];
+  const clicar = (t, fn) => [t, () => { clique = t; fn && fn(); }];
+  const camera = (t0, t1, alvo) => [t0, () => { camDe = { ...cam }; camPara = alvo(); camT = [t0, t1]; }];
+  const irAba = (id) => () => { aba = id; desenhar(true); };
+  const noPar = () => { // enquadra os dois tempos lado a lado: operacional e crítico
+    const a = $('[data-kpi="tma-op"]').getBoundingClientRect(), b = $('[data-kpi="tma-cr"]').getBoundingClientRect(), s = Math.min(2.1, innerWidth * .8 / (b.right - a.left)), mx = (a.left + b.right) / 2, my = (a.top + a.bottom) / 2;
+    return { s, x: innerWidth / 2 - mx * s, y: innerHeight * .48 - my * s };
+  };
+  const roteiro = [
+    mover_(150, 750, ponto('[data-importar]')), clicar(820, () => importar(900, () => {})),
+    [1900, () => { fecharDialogo(true); recontar(1000); }],
+    mover_(2550, 3150, ponto('[data-aba="operacional"]')), clicar(3220, irAba('operacional')),
+    mover_(3900, 4400, ponto('[data-lista="agente"]', .6)), clicar(4460, () => abrirLista($('[data-lista="agente"]'), true)),
+    mover_(4600, 5000, ponto('.lista [data-valor="Elisa R."]', .45)), [4860, () => $('.lista [data-valor="Elisa R."]').classList.add('sobre')],
+    clicar(5080, () => { filtros.agente = 'Elisa R.'; desenhar(); }),
+    mover_(5900, 6350, ponto('[data-limpar]')), clicar(6420, () => { filtros = { ...FILTRO_VAZIO }; desenhar(); }),
+    mover_(6650, 7150, ponto('[data-aba="executiva"]')), clicar(7220, irAba('executiva')),
+    camera(7500, 8150, noPar), mover_(7450, 8150, ponto('[data-kpi="tma-cr"]', .62, .82)), [7600, () => $('.grade-kpi').classList.add('foco')],
+    [9050, () => $('.grade-kpi').classList.remove('foco')], camera(9100, 9700, () => CASA), mover_(9150, 9850, repouso),
+  ].sort((a, b) => a[0] - b[0]);
+  const zerar = () => { fila = roteiro.slice(); pos = repouso(); de = para = pos; movT = camT = [-1, 0]; clique = -1e4; cam = camDe = camPara = { ...CASA }; if (aba !== 'executiva' || filtros.agente) { aba = 'executiva'; filtros = { ...FILTRO_VAZIO }; desenhar(); } };
+  window.__filmeDuracao = DUR; zerar();
+  const inicio = window.__filmeInicio = performance.now(); let volta = 0;
+  (function quadro() {
+    const total = performance.now() - inicio, v = Math.floor(total / DUR), t = total - v * DUR;
+    if (v !== volta) { volta = v; zerar(); }
+    const andar = (t) => { const k = Math.max(0, Math.min(1, (t - movT[0]) / (movT[1] - movT[0]))), q = ida(k), kc = ida(Math.max(0, Math.min(1, (t - camT[0]) / (camT[1] - camT[0]))));
+      const arco = Math.sin(q * Math.PI) * Math.min(26, Math.hypot(para[0] - de[0], para[1] - de[1]) * .06); pos = [mix(de[0], para[0], q), mix(de[1], para[1], q) - arco];
+      cam = { s: mix(camDe.s, camPara.s, kc), x: mix(camDe.x, camPara.x, kc), y: mix(camDe.y, camPara.y, kc) }; };
+    while (fila.length && fila[0][0] <= t) { andar(fila[0][0]); fila.shift()[1](); }
+    andar(t);
+    palco.style.transform = cam.s === 1 ? '' : `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`;
+    const X = pos[0] * cam.s + cam.x, Y = pos[1] * cam.s + cam.y, dc = t - clique, aperto = dc >= 0 && dc < 180 ? 1 - .18 * Math.sin(dc / 180 * Math.PI) : 1;
+    cursor.style.transform = `translate(${X - 5}px, ${Y - 3}px) scale(${aperto})`;
+    anel.style.transform = `translate(${X}px, ${Y}px) scale(${.3 + Math.min(1, Math.max(0, dc) / 420) * .9})`; anel.style.opacity = dc >= 0 && dc < 420 ? 1 - dc / 420 : 0;
+    requestAnimationFrame(quadro);
+  })();
+}
+
+const abrirEm = lerHash() || ['executiva'];
+if (FILME) { aba = 'executiva'; desenhar(); (document.fonts ? document.fonts.ready : Promise.resolve()).then(filme); }
+else { irPara(...abrirEm); if (document.fonts) document.fonts.ready.then(() => { if (abrirEm[1]) irPara(...abrirEm); }); }
+</script>
+
+<!-- Selo de demonstração. O mesmo bloco em todas as demos. Some com ?captura e com ?filme (a página que mostra a imagem já avisa). -->
+<style>
+.selo-demo{position:fixed;right:16px;bottom:16px;z-index:9999;font:600 12px/1 system-ui,sans-serif;font-family:inherit;color:#fff}
+.selo-demo summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px 0 12px;border-radius:999px;background:rgba(12,12,14,.88);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 20px rgba(0,0,0,.22);float:right}
+.selo-demo summary::-webkit-details-marker{display:none}
+.selo-demo summary::before{content:"";width:7px;height:7px;border-radius:50%;background:#ee4650}
+.selo-demo summary:focus-visible{outline:2px solid #ee4650;outline-offset:3px}
+.selo-demo p{clear:both;margin:0;position:absolute;right:0;bottom:42px;width:270px;padding:14px 16px;border-radius:12px;background:rgba(12,12,14,.95);border:1px solid rgba(255,255,255,.16);font-weight:500;font-size:13px;line-height:1.5}
+.sem-selo .selo-demo{display:none}
+@media print{.selo-demo{display:none}}
+</style>
+<details class="selo-demo"><summary>Demo com dados fictícios</summary><p>Reprodução do sistema real, com pessoas e números inventados. O código do produto é fechado.</p></details>
+<script>if(/[?&](captura|filme)\b/.test(location.search))document.documentElement.classList.add("sem-selo")</script>
+
+</body>
+</html>
