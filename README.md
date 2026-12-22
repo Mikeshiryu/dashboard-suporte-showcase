@@ -1,12 +1,12 @@
-<a href="https://mikeshiryu.github.io/dashboard-suporte-showcase/demo/"><img src="./assets/readme/capa.png" width="100%" alt="Dashboard de Suporte. A média do suporte parou de enganar"></a>
+<a href="https://mikeshiryu.github.io/dashboard-suporte-showcase/demo/"><img src="./assets/readme/capa.png" width="100%" alt="Dashboard de Suporte. Um chat esquecido não estraga mais a média"></a>
 
 # Dashboard de Suporte
 
-O painel lê a planilha de atendimentos, separa os casos normais dos críticos e mostra, por pessoa, para onde o tempo está indo.
+Bastava alguém esquecer um atendimento aberto para o tempo médio do time inteiro subir. Este painel separa esses casos dos normais e mostra, por pessoa, para onde o tempo está indo.
 
-**[Abrir a demonstração](https://mikeshiryu.github.io/dashboard-suporte-showcase/demo/)** | [A história no site](https://mikeshiryu.github.io/projetos/dashboard-de-suporte/)
+**[Abrir a demonstração](https://mikeshiryu.github.io/dashboard-suporte-showcase/demo/)** | [Ler sobre ele no site](https://mikeshiryu.github.io/projetos/dashboard-de-suporte/)
 
-Sistema do chatPro, onde trabalho. O código é da empresa e fica fechado. A demonstração usa dados fictícios.
+Fiz este sistema no chatPro, onde eu trabalho. O código é da empresa e fica fechado, então aqui você encontra a demonstração, com dados inventados.
 
 <a href="https://mikeshiryu.github.io/dashboard-suporte-showcase/demo/"><img src="./assets/readme/demo.gif" width="100%" alt="Demonstração em movimento: Dashboard de Suporte, com dados fictícios"></a>
 
@@ -19,19 +19,21 @@ Sistema do chatPro, onde trabalho. O código é da empresa e fica fechado. A dem
   </picture>
 </p>
 
-## Decisões técnicas
+## De onde veio cada escolha
 
-| Escolhi | Em vez de | Porque |
-|---|---|---|
-| Dois tempos, o normal e o crítico | Uma média só | Cada número pede uma ação diferente da liderança |
-| Corte estatístico pelo intervalo entre quartis | Um limite fixo em horas | O corte acompanha o ritmo do próprio time |
-| Python como fonte da verdade e o navegador conferindo | Uma conta só | Se as duas divergem, o painel mostra onde |
-| Uma importação ativa para todos | Cada navegador com a sua | A reunião começa com todo mundo vendo o mesmo número |
-| Alertas por regra fixa | Texto gerado por IA | A liderança consegue refazer a conta |
+Dividi o tempo em dois porque cada um pede uma atitude. Se o tempo normal sobe, vale conversar com o time todo. Se aparece um crítico, é um caso para olhar de perto.
 
-## Um pedaço por dentro
+O corte entre eles vem da estatística, pelo intervalo entre quartis. Eu poderia ter escolhido um número de horas no olho, só que ele ficaria velho assim que o ritmo do time mudasse.
 
-O corte separa o que é rotina do que merece uma conversa.
+As contas são feitas em Python e o navegador refaz para conferir. Se der diferença, o painel mostra onde.
+
+Quando alguém importa a planilha, ela vale para todo mundo. Assim a reunião começa com todos olhando o mesmo número.
+
+Os alertas seguem regras fixas. Dava para pedir que uma IA escrevesse, mas aí a liderança não conseguiria refazer a conta.
+
+## Um pedaço do código
+
+Aqui está o corte na prática. Ele marca cada atendimento como normal ou crítico e depois junta por pessoa.
 
 ```python
 import pandas as pd
@@ -43,9 +45,9 @@ def por_pessoa(df: pd.DataFrame) -> pd.DataFrame:
     return df.pivot_table(index="pessoa", columns="caso", values="minutos", aggfunc=["count", "mean"])
 ```
 
-Exemplo escrito para este README. O código do sistema é fechado.
+Escrevi este exemplo só para o README, já que o código do sistema é fechado.
 
-## Do que é feito
+## Com o que foi feito
 
 | Peça | Onde entra |
 |---|---|
@@ -58,13 +60,13 @@ Exemplo escrito para este README. O código do sistema é fechado.
 <summary><b>Ver as telas</b></summary>
 <br>
 
-| <img src="./assets/readme/tela-operacional.png" width="100%" alt="Volume, evolução e motivos de atendimento"> | <img src="./assets/readme/tela-executiva.png" width="100%" alt="Os nove indicadores da operação"> |
+| <img src="./assets/readme/tela-operacional.png" width="100%" alt="Quanto o time atendeu e por qual motivo"> | <img src="./assets/readme/tela-executiva.png" width="100%" alt="Os nove indicadores de uma vez"> |
 |---|---|
-| Volume, evolução e motivos de atendimento | Os nove indicadores da operação |
+| Quanto o time atendeu e por qual motivo | Os nove indicadores de uma vez |
 
-| <img src="./assets/readme/tela-insights.png" width="100%" alt="Pontos fortes, gargalos e riscos na mesma tela"> | <img src="./assets/readme/tela-avancada.png" width="100%" alt="Os casos fora da curva, por pessoa"> |
+| <img src="./assets/readme/tela-insights.png" width="100%" alt="O que vai bem e o que precisa de atenção"> | <img src="./assets/readme/tela-avancada.png" width="100%" alt="Os casos fora da curva, por pessoa"> |
 |---|---|
-| Pontos fortes, gargalos e riscos na mesma tela | Os casos fora da curva, por pessoa |
+| O que vai bem e o que precisa de atenção | Os casos fora da curva, por pessoa |
 
 </details>
 
